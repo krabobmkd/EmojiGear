@@ -220,20 +220,26 @@ LibExpunge:
         tst.w   LIB_OPENCNT(a6)
         beq.s   DoExpunge
 
-        tst.l   cl_Class(a6)
-        beq.s   DoExpunge
-
+        ; still opened: never expunge, just ask for a delayed expunge.
+        ; (the led_ic example also expunged when cl_Class was NULL, but
+        ;  our C side never stores the class there, so it was always NULL)
         bset    #LIBB_DELEXP,LIB_FLAGS(a6)
         moveq   #0,d0
         rts
 
 DoExpunge:
         movem.l d2/a5/a6,-(sp)
-
-		; actually delete the class at expunge .
-		jsr		_UniTextEditor_Exit
-
 		move.l a6,a5
+
+		; actually delete the class at expunge.
+		; returns 0 if objects of the class are still alive: then stay.
+		jsr		_UniTextEditor_Exit
+		tst.l	d0
+		bne.s	.free
+		bset	#LIBB_DELEXP,LIB_FLAGS(a5)
+		moveq	#0,d0
+		bra.s	.out
+.free:
 		move.l cb_SysBase(a5),a6
 		move.l cb_SegList(a5),d2
 		move.l a5,a1
@@ -247,7 +253,7 @@ DoExpunge:
 		CALL FreeMem
 		; Want the seglist at exit ?
 		move.l d2,d0
-
+.out:
         movem.l (sp)+,d2/a5/a6
         rts
 

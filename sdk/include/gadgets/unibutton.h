@@ -121,7 +121,7 @@
 #ifdef USE_STATIC_UNIBUTTON
     extern Class *UniButtonClass;
     int  UniButton_Init(void);
-    void UniButton_Exit(void);
+    int UniButton_Exit(void);
 #endif
 
 #endif /* UNIBUTTON_H */

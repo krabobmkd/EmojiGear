@@ -30,7 +30,7 @@ const char Lib_ID[]= "unibutton.gadget";
 
 
 Class *UniButtonClass = NULL;
-void UniButton_Exit();
+int UniButton_Exit(void);
 int UniButton_Init(void)
 {
     if(UniButtonClass == NULL)
@@ -98,14 +98,21 @@ failinit:
     return 1;
 }
 
-void UniButton_Exit(void)
+/* returns 0 (and keeps everything) if objects of the class are still
+ * alive, 1 when the class is gone and the library can be unloaded. */
+int UniButton_Exit(void)
 {
     if (UniButtonClass) {
 #ifndef UNIBUTTON_STATIC
     /* when initing a public class, we publish it to intuition BOOPSI system */
       RemoveClass(UniButtonClass);
 #endif
-        FreeClass(UniButtonClass);
+        if (!FreeClass(UniButtonClass)) {
+#ifndef UNIBUTTON_STATIC
+            AddClass(UniButtonClass);
+#endif
+            return 0;
+        }
         UniButtonClass = NULL;
     }
  #ifndef UNIBUTTON_STATIC
@@ -140,6 +147,7 @@ void UniButton_Exit(void)
         DOSBase = NULL;
     }
 #endif
+    return 1;
 }
 
 Class *UNIBUTTON_GetClass()

@@ -581,7 +581,7 @@ typedef struct UTEDTextPosition {
     int  UniTextEditor_Init(void);
 
     /* Call at application shutdown to free the class. */
-    void UniTextEditor_Exit(void);
+    int UniTextEditor_Exit(void);
 #endif
 
 #endif /* UNITEXTEDITOR_H */

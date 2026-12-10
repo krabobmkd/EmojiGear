@@ -124,6 +124,53 @@ struct URPDrawContext; /* opaque */
  *            start. */
 #define URPDCA_TabOriginX   (URPDCA_Dummy + 2)
 
+/* [S] (struct URPGlyphSet *) Image glyph set this DC draws from, or NULL
+ *            to detach. The DC retains the set (URPGS_Retain) and releases
+ *            it when detached or when the DC is destroyed, so the caller
+ *            may URPGS_Release() its own reference right after attaching.
+ *            Several DCs can share one set; each scales its glyphs to its
+ *            own font size in its own glyph cache. (Library version 7) */
+#define URPDCA_GlyphSet     (URPDCA_Dummy + 3)
+
+
+/* -------------------------------------------------------------------------
+ * Image glyphs  (library version 7)
+ *
+ * A URPGlyphSet maps codepoints to RGBA images. When a DC with an attached
+ * set (URPDCA_GlyphSet) meets one of those codepoints, it uses the image
+ * instead of searching its fonts, so the image is measured, wrapped, cached
+ * and drawn exactly like a color emoji glyph -- on every screen type the
+ * library supports (alpha-blended on CyberGraphX/RTG, remapped + masked on
+ * CLUT screens).
+ *
+ * Sizing follows the DC's own color emoji: the image is scaled, keeping
+ * its aspect ratio, to the height of the DC's U+1F600 glyph, with the same
+ * baseline offset and side spacing. Without an emoji font, the ascender
+ * of the DC's fonts is used.
+ *
+ * Intended for codepoints of the Supplementary Private Use Areas
+ * (URP_PUA_FIRST..URP_PUA_LAST, U+F0000..U+10FFFD), which no font uses:
+ * e.g. Mastodon server custom emojis, given a codepoint each by the
+ * application. Any codepoint is accepted though, and then overrides fonts.
+ *
+ * Replacing or removing a glyph takes effect at the next draw/measure of
+ * every attached DC (their cached copies of the set's glyphs are dropped).
+ * A set can be shared by DCs used from different tasks.
+ * ------------------------------------------------------------------------- */
+
+struct URPGlyphSet; /* opaque */
+
+#define URP_PUA_FIRST  0x000F0000UL
+#define URP_PUA_LAST   0x0010FFFDUL
+
+/* Images larger than this (either side) are halved on URPGS_SetGlyph()
+ * until they fit: glyphs are drawn at text size, so keeping more pixels
+ * would only cost memory. */
+#define URPGS_MAX_STORE_SIZE  128
+
+/* Largest PNG URP_DecodePNG() accepts, per side. */
+#define URP_PNG_MAX_SIZE      4096
+
 
 /* Varargs convenience wrapper – builds the array on the stack. */
 #define URPDC_SetAttribs(dc, ...) \

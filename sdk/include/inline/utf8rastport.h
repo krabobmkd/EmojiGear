@@ -104,4 +104,32 @@ typedef ULONG _sfdc_vararg;
       LP4(0x96, ULONG, URPDC_RemapRGB24ToPen8 , struct URPDrawContext *, ___dc, a0, CONST UBYTE *, ___srcRGB, a1, UBYTE *, ___dstPen, a2, ULONG, ___pixelCount, d0,\
       , UTF8RASTPORT_BASE_NAME)
 
+#define URP_DecodePNG(___data, ___len, ___width, ___height) \
+      LP4(0x9c, UBYTE *, URP_DecodePNG , CONST UBYTE *, ___data, a0, ULONG, ___len, d0, ULONG *, ___width, a1, ULONG *, ___height, a2,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URP_FreePixels(___pixels) \
+      LP1NR(0xa2, URP_FreePixels , UBYTE *, ___pixels, a0,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URPGS_Create() \
+      LP0(0xa8, struct URPGlyphSet *, URPGS_Create ,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URPGS_Retain(___gs) \
+      LP1NR(0xae, URPGS_Retain , struct URPGlyphSet *, ___gs, a0,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URPGS_Release(___gs) \
+      LP1NR(0xb4, URPGS_Release , struct URPGlyphSet *, ___gs, a0,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URPGS_SetGlyph(___gs, ___codepoint, ___rgba, ___width, ___height, ___flags) \
+      LP6(0xba, BOOL, URPGS_SetGlyph , struct URPGlyphSet *, ___gs, a0, ULONG, ___codepoint, d0, CONST UBYTE *, ___rgba, a1, ULONG, ___width, d1, ULONG, ___height, d2, ULONG, ___flags, d3,\
+      , UTF8RASTPORT_BASE_NAME)
+
+#define URPGS_RemoveGlyph(___gs, ___codepoint) \
+      LP2NR(0xc0, URPGS_RemoveGlyph , struct URPGlyphSet *, ___gs, a0, ULONG, ___codepoint, d0,\
+      , UTF8RASTPORT_BASE_NAME)
+
 #endif /* !_INLINE_UTF8RASTPORT_H */

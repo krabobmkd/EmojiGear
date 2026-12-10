@@ -71,4 +71,20 @@ VOID URPDC_UpdateColorMap( struct URPDrawContext *dc,
 	struct Screen *screen ) (a0,a1)
 ULONG URPDC_RemapRGB24ToPen8( struct URPDrawContext *dc,
 	CONST UBYTE *srcRGB, UBYTE *dstPen, ULONG pixelCount ) (a0,a1,a2,d0)
+*
+*------ Image decoding (V7) ------
+*
+UBYTE *URP_DecodePNG( CONST UBYTE *data, ULONG len,
+	ULONG *width, ULONG *height ) (a0,d0,a1,a2)
+VOID URP_FreePixels( UBYTE *pixels ) (a0)
+*
+*------ Image glyph sets (V7) ------
+*
+struct URPGlyphSet *URPGS_Create() ()
+VOID URPGS_Retain( struct URPGlyphSet *gs ) (a0)
+VOID URPGS_Release( struct URPGlyphSet *gs ) (a0)
+BOOL URPGS_SetGlyph( struct URPGlyphSet *gs, ULONG codepoint,
+	CONST UBYTE *rgba, ULONG width, ULONG height,
+	ULONG flags ) (a0,d0,a1,d1,d2,d3)
+VOID URPGS_RemoveGlyph( struct URPGlyphSet *gs, ULONG codepoint ) (a0,d0)
 ==end

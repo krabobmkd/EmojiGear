@@ -213,6 +213,8 @@ if(UTF8RASTPORT_SHARED)
 		lib_amiga_crt.c
 		utf8rastport.c
 		urp_cgx_blend.c
+		urp_png.c
+		urp_glyphset.c
 #		bdbprintf.c
 	)
 
@@ -235,6 +237,8 @@ else()
 	add_library(${UTF8RPNAME} STATIC
 		utf8rastport.c
 		urp_cgx_blend.c
+		urp_png.c
+		urp_glyphset.c
 	)
 endif()
 
@@ -247,6 +251,12 @@ target_include_directories(${UTF8RPNAME} PUBLIC
 # utf8rastport consumers automatically get FreeType headers via PUBLIC linkage
 
 	target_link_libraries(${UTF8RPNAME} PUBLIC freetype )
+
+# urp_png.c (URP_DecodePNG) calls libpng directly, not only through FreeType.
+target_include_directories(${UTF8RPNAME} PRIVATE
+    ${PNG_LIB_DIR} ${CMAKE_CURRENT_BINARY_DIR}/libpng
+    ${PNG_ZLIB_DIR} ${CMAKE_CURRENT_BINARY_DIR}/zlib)
+target_link_libraries(${UTF8RPNAME} PRIVATE png_static z)
 
 # libgcc m020 variant: __udivdi3 / __divdi3 without soft-32 fallbacks.
 # Must come after freetype/png/zlib so the linker resolves refs first.

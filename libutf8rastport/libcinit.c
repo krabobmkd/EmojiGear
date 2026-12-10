@@ -26,9 +26,9 @@ struct WBStartup *_WBenchMsg = NULL;
 
 /* utf8rastport.c: one-time setup/teardown of the shared font pool (see
  * urp_internal.h's struct URPSharedFace/URPSharedSize design comment).
- * Must run exactly once per library residency, which is exactly what
- * CLibInit/CLibExpunge give us -- they run once regardless of how many
- * processes OpenLibrary() this. */
+ * Must run exactly once per library residency: CLibInit is guarded by
+ * DOSBase (LibOpen calls it on every 0 -> 1 open count transition),
+ * CLibExpunge runs once when the library is really unloaded. */
 extern int  urp_shared_fonts_init(void);
 extern void urp_shared_fonts_cleanup(void);
 extern void urp_shared_cluts_init(void);
@@ -40,7 +40,7 @@ struct Library         *UtilityBase   ;
 struct Library         *LayersBase    ;
 struct Library         *CyberGfxBase  ;
 
-const char VersionString[] = "utf8rastport.library 6.1 ("__DATE__")";
+const char VersionString[] = "utf8rastport.library 7.0 ("__DATE__")";
 const char Lib_ID[]= "utf8rastport.library";
 
 
@@ -49,6 +49,11 @@ void CLibExpunge();
 
 int CLibInit()
 {
+    /* LibOpen calls us each time the open count goes from 0 to 1, which
+     * also happens again when all users closed us but we were not
+     * expunged meanwhile: everything is still set up then, keep it. */
+    if (DOSBase) return 0;
+
     bdbprintf_init(); /* before anything below can possibly trace */
 
     DOSBase = NULL;

@@ -588,6 +588,31 @@ static void urp_cache_free_all(struct URPGlyphCache *cache)
 
 }
 
+/* Drop every cache entry built from the attached URPGlyphSet (isCustom):
+ * called when the set changed (generation mismatch) or was swapped.
+ * Font glyph entries are kept. */
+static void urp_cache_evict_custom(struct URPGlyphCache *cache)
+{
+    int i;
+    BOOL waited = FALSE;
+    struct URPGlyphEntry **pp, *e;
+
+    for (i = 0; i < URP_GLYPH_HASH; i++) {
+        pp = &cache->buckets[i];
+        while ((e = *pp) != NULL) {
+            if (!e->isCustom) { pp = &e->next; continue; }
+            /* wait pending draw to end - must be done before any FreeBitMap(); */
+            if (!waited) { WaitBlit(); waited = TRUE; }
+            *pp = e->next;
+            if (e->pixels)         FreeVec(e->pixels);
+            if (e->clutBitmap)     FreeBitMap(e->clutBitmap);
+            if (e->maskBitmap)     FreeBitMap(e->maskBitmap);
+            if (e->chk_clutBitmap) FreeVec(e->chk_clutBitmap);
+            FreeVec(e);
+        }
+    }
+}
+
 /* Free only the CLUT/mask bitmap mirrors from all cache entries, leaving the
  * main pixel data intact.  Called when the palette or draw colour changes. */
 static void urp_flush_clut_bitmaps(struct URPGlyphCache *cache)
@@ -854,7 +879,7 @@ static void blit_bgra_to_rgba(FT_Bitmap *src, UBYTE *dst,
  * uses source rows 2N and 2N+1, and the output occupies 1/4 the source
  * footprint, so the write head never catches the read head.
  * ========================================================================= */
-static void halve_bgra(const UBYTE *src, int srcW, int srcH, int srcPitch,
+void halve_bgra(const UBYTE *src, int srcW, int srcH, int srcPitch,
                         UBYTE *dst, int dstPitch)
 {
     const UBYTE *srcY = src;
@@ -1599,6 +1624,8 @@ void URPDC_Release(REG(a0, struct URPDrawContext *dc))
 
     if (dc->hqScratch) { FreeVec(dc->hqScratch); dc->hqScratch = NULL; }
 
+    if (dc->glyphSet) { URPGS_Release(dc->glyphSet); dc->glyphSet = NULL; }
+
     ReleaseSemaphore(&dc->sem);
     FreeVec(dc);
 }
@@ -2113,6 +2140,7 @@ static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
                                             unsigned long cp,
                                             struct URPFontEntry **fe_out,
                                             FT_UInt             *gi_out);
+static struct URPGlyphEntry *urp_get_notfound(struct URPDrawContext *dc);
 
 /* =========================================================================
  * URPDC_SetAttribsA – tag/value list attribute setter
@@ -2135,6 +2163,17 @@ void URPDC_SetAttribsA(REG(a0, struct URPDrawContext *dc),
             case URPDCA_TabOriginX:
                 dc->tabOriginX = (LONG)v;
                 break;
+            case URPDCA_GlyphSet: {
+                struct URPGlyphSet *ngs = (struct URPGlyphSet *)v;
+                if (ngs != dc->glyphSet) {
+                    if (ngs) URPGS_Retain(ngs);
+                    urp_cache_evict_custom(&dc->cache);
+                    if (dc->glyphSet) URPGS_Release(dc->glyphSet);
+                    dc->glyphSet    = ngs;
+                    dc->glyphSetGen = ngs ? ngs->generation : 0;
+                }
+                break;
+            }
         }
     }
 }
@@ -2275,7 +2314,6 @@ void URPDC_TextSizeUTF8(REG(a0, struct URPDrawContext *dc),
     WORD                  maxAscender  = 0;
     WORD                  maxDescender = 0;
     unsigned long         cp;
-    int                   i;
     struct URPFontEntry  *fe;
     FT_UInt               gi;
     struct URPGlyphEntry *ge;
@@ -2317,31 +2355,16 @@ void URPDC_TextSizeUTF8(REG(a0, struct URPDrawContext *dc),
         /* Variation selector: no glyph, no width. */
         if (urp_is_variation_selector(cp)) continue;
 
-        fe = NULL; gi = 0;
-        ObtainSemaphore(&urpFontSem);
-        for (i = 0; i < dc->numFonts; i++) {
-            gi = FT_Get_Char_Index(dc->fonts[i].shared->owner->face, (FT_ULong)cp);
-            if (gi != 0) { fe = &dc->fonts[i]; break; }
-        }
-        ReleaseSemaphore(&urpFontSem);
-        if (!fe) {
+        /* Same lookup as the draw paths (image glyph set first, then the
+         * fonts), so measured and drawn widths agree, and the cache is
+         * warmed here, before any draw call locks a bitmap. */
+        ge = urp_get_glyph(dc, cp, &fe, &gi);
+        if (!ge) {
             /* Count the tofu box advance in the measured width */
-            ge = urp_cache_lookup(&dc->cache, URP_CP_NOTFOUND, 0);
-            if (!ge) {
-                ge = urp_make_notfound_entry(dc);
-                if (ge) urp_cache_insert(&dc->cache, ge);
-            }
+            ge = urp_get_notfound(dc);
             if (ge) totalAdvance += urp_glyph_advance(dc, ge);
             continue;
         }
-
-        /* Use cache for advance (also warms it up before the draw call) */
-        ge = urp_cache_lookup(&dc->cache, (ULONG)cp, dc->currentStyle);
-        if (!ge) {
-            ge = urp_fill_cache_entry(dc, fe, gi, (ULONG)cp);
-            if (ge) urp_cache_insert(&dc->cache, ge);
-        }
-        if (!ge) continue;
 
         totalAdvance += urp_glyph_advance(dc, ge);
 
@@ -2470,7 +2493,6 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
     int                   remaining;
     LONG                 totalAdvance = 0;
     unsigned long         cp;
-    int                   i;
     struct URPFontEntry  *fe;
     FT_UInt               gi;
     struct URPGlyphEntry *ge;
@@ -2499,31 +2521,16 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
         /* Variation selector: no glyph, no width. */
         if (urp_is_variation_selector(cp)) continue;
 
-        fe = NULL; gi = 0;
-        ObtainSemaphore(&urpFontSem);
-        for (i = 0; i < dc->numFonts; i++) {
-            gi = FT_Get_Char_Index(dc->fonts[i].shared->owner->face, (FT_ULong)cp);
-            if (gi != 0) { fe = &dc->fonts[i]; break; }
-        }
-        ReleaseSemaphore(&urpFontSem);
-        if (!fe) {
+        /* Same lookup as the draw paths (image glyph set first, then the
+         * fonts), so measured and drawn widths agree, and the cache is
+         * warmed here, before any draw call locks a bitmap. */
+        ge = urp_get_glyph(dc, cp, &fe, &gi);
+        if (!ge) {
             /* Count the tofu box advance in the measured width */
-            ge = urp_cache_lookup(&dc->cache, URP_CP_NOTFOUND, 0);
-            if (!ge) {
-                ge = urp_make_notfound_entry(dc);
-                if (ge) urp_cache_insert(&dc->cache, ge);
-            }
+            ge = urp_get_notfound(dc);
             if (ge) totalAdvance += urp_glyph_advance(dc, ge);
             continue;
         }
-
-        /* Use cache for advance (also warms it up before the draw call) */
-        ge = urp_cache_lookup(&dc->cache, (ULONG)cp, dc->currentStyle);
-        if (!ge) {
-            ge = urp_fill_cache_entry(dc, fe, gi, (ULONG)cp);
-            if (ge) urp_cache_insert(&dc->cache, ge);
-        }
-        if (!ge) continue;
 
         totalAdvance += urp_glyph_advance(dc, ge);
 
@@ -2536,10 +2543,11 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
  * Per-glyph cache lookup + fill helper (shared by both draw paths)
  * ========================================================================= */
 
-static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
-                                            unsigned long cp,
-                                            struct URPFontEntry **fe_out,
-                                            FT_UInt             *gi_out)
+/* Font glyphs only: search the DC's fonts, fill the cache on a miss. */
+static struct URPGlyphEntry *urp_get_font_glyph(struct URPDrawContext *dc,
+                                                 unsigned long cp,
+                                                 struct URPFontEntry **fe_out,
+                                                 FT_UInt             *gi_out)
 {
     struct URPGlyphEntry *ge;
     struct URPFontEntry  *fe;
@@ -2564,6 +2572,115 @@ static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
         if (ge) urp_cache_insert(&dc->cache, ge);
     }
     return ge;
+}
+
+/*
+ * urp_fill_custom_entry()
+ *
+ * Build a cache entry for image glyph gse (caller holds its set's
+ * semaphore). Sized like the DC's own color emoji so both look alike in a
+ * line: same height, baseline offset and spacing as its U+1F600 glyph,
+ * width from the image's aspect ratio. Without an emoji font, falls back
+ * to the ascender of the DC's fonts. The pixels go through the same
+ * urp_blit_to_cache() as a CBDT bitmap (gse is premultiplied BGRA too),
+ * so scaling, URP_PREF_HIGHFILTERING and every draw path work unchanged.
+ */
+static struct URPGlyphEntry *urp_fill_custom_entry(struct URPDrawContext   *dc,
+                                                    const struct URPGSEntry *gse,
+                                                    ULONG                    cp)
+{
+    struct URPGlyphEntry *ref, *entry;
+    FT_Bitmap bm;
+    int   targetH, dstW, dstH, pitch, pad;
+    WORD  bearingX, bearingY;
+
+    ref = urp_get_font_glyph(dc, 0x1F600UL, NULL, NULL);
+    if (ref && ref->rows > 0 && ref->width > 0) {
+        targetH  = ref->rows;
+        bearingY = ref->bearingY;
+        bearingX = ref->bearingX;
+        pad      = ref->advanceX - ref->width;
+    } else {
+        targetH  = urp_font_ascender(dc);
+        bearingY = (WORD)targetH;
+        pad      = targetH / 8;
+        bearingX = (WORD)(pad / 2);
+    }
+    if (pad < 1) pad = 1;
+    if (targetH < 1) targetH = 1;
+
+    dstH  = targetH;
+    dstW  = ((int)gse->width * targetH + (int)gse->height / 2) / (int)gse->height;
+    if (dstW < 1) dstW = 1;
+    pitch = dstW * 4;
+
+    entry = (struct URPGlyphEntry *)AllocVec(sizeof(*entry), MEMF_CLEAR);
+    if (!entry) return NULL;
+    entry->pixels = (UBYTE *)AllocVec((ULONG)(pitch * dstH), MEMF_CLEAR);
+    if (!entry->pixels) { FreeVec(entry); return NULL; }
+
+    memset(&bm, 0, sizeof(bm));
+    bm.rows       = gse->height;
+    bm.width      = gse->width;
+    bm.pitch      = (int)gse->width * 4;
+    bm.buffer     = gse->bgra;
+    bm.pixel_mode = FT_PIXEL_MODE_BGRA;
+    urp_blit_to_cache(dc, &bm, entry->pixels, dstW, dstH, pitch, URP_CACHE_RGBA);
+
+    entry->codepoint = cp;
+    entry->style     = dc->currentStyle;
+    entry->pixelFmt  = URP_CACHE_RGBA;
+    entry->isCustom  = 1;
+    entry->width     = (WORD)dstW;
+    entry->rows      = (WORD)dstH;
+    entry->bearingX  = bearingX;
+    entry->bearingY  = bearingY;
+    entry->advanceX  = (WORD)(dstW + pad);
+    entry->pitch     = (WORD)pitch;
+    return entry;
+}
+
+/* Glyph for cp: from the attached image glyph set if it has cp, otherwise
+ * from the fonts. Also where a DC notices its set changed. */
+static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
+                                            unsigned long cp,
+                                            struct URPFontEntry **fe_out,
+                                            FT_UInt             *gi_out)
+{
+    struct URPGlyphSet *gs = dc->glyphSet;
+
+    if (gs) {
+        /* Unlocked read of a ULONG: at worst one stale check, caught by the
+         * next lookup. */
+        if (dc->glyphSetGen != gs->generation) {
+            urp_cache_evict_custom(&dc->cache);
+            dc->glyphSetGen = gs->generation;
+        }
+        if ((ULONG)cp >= gs->minCp && (ULONG)cp <= gs->maxCp) {
+            struct URPGlyphEntry    *ge;
+            const struct URPGSEntry *gse;
+
+            ge = urp_cache_lookup(&dc->cache, (ULONG)cp, dc->currentStyle);
+            if (ge && ge->isCustom) {
+                if (fe_out) *fe_out = NULL;
+                if (gi_out) *gi_out = 0;
+                return ge;
+            }
+            ObtainSemaphoreShared(&gs->sem);
+            gse = urp_glyphset_find(gs, (ULONG)cp);
+            ge  = gse ? urp_fill_custom_entry(dc, gse, (ULONG)cp) : NULL;
+            ReleaseSemaphore(&gs->sem);
+            if (gse) {
+                /* Inserted at the bucket head: found before any font entry
+                 * cached earlier for the same codepoint. */
+                if (ge) urp_cache_insert(&dc->cache, ge);
+                if (fe_out) *fe_out = NULL;
+                if (gi_out) *gi_out = 0;
+                return ge;  /* NULL only when out of memory: tofu */
+            }
+        }
+    }
+    return urp_get_font_glyph(dc, cp, fe_out, gi_out);
 }
 
 static struct URPGlyphEntry *urp_get_notfound(struct URPDrawContext *dc)
@@ -3474,6 +3591,29 @@ static void urp_draw_text_clut_forcedmono(struct RastPort      *rp,
  * URPDrawTextUTF8  –  public entry point
  * ========================================================================= */
 
+/* Fetches every glyph of the string into the cache (building missing
+ * entries, evicting stale image glyphs) WITHOUT drawing. The CGX draw paths
+ * look glyphs up while the target bitmap is locked (LockBitMapTags, also
+ * inside the DoHookClipRects hook): building an entry there means FreeType
+ * calls, possibly font file reads, AllocVec, and for an image glyph set
+ * change WaitBlit()/FreeBitMap() -- not allowed under a CyberGraphX lock
+ * (crashed on OS3.9/CGX the first time a custom emoji was drawn: the
+ * callers' own measuring had not warmed image glyphs). After this pass the
+ * draw only hits the cache. Same codepoint walk as the draw loops. */
+static void urp_warm_glyphs(struct URPDrawContext *dc,
+                            const unsigned char *p, int remaining)
+{
+    unsigned long cp;
+    while (1) {
+        cp = urp_utf8_next(&p, &remaining);
+        if (cp == 0) break;
+        if (cp == 0x0a || cp == 0x09) continue;
+        if (urp_is_variation_selector(cp)) continue;
+        if (!urp_get_glyph(dc, cp, NULL, NULL))
+            urp_get_notfound(dc);
+    }
+}
+
 void URPDrawTextUTF8(REG(a0, struct RastPort      *rp),
                      REG(a1, struct URPDrawContext *dc),
                      REG(a2, struct URPTextPos    *pos),
@@ -3516,6 +3656,8 @@ void URPDrawTextUTF8(REG(a0, struct RastPort      *rp),
         GetCyberMapAttr(rp->BitMap, CYBRMATTR_ISCYBERGFX) != 0 &&
         GetCyberMapAttr(rp->BitMap, CYBRMATTR_PIXFMT) != PIXFMT_LUT8)
     {
+        /* No glyph building under the bitmap lock: see urp_warm_glyphs. */
+        urp_warm_glyphs(dc, p, remaining);
         if (dc->prefFlags & URP_PREF_FORCE_MONOSPACE)
             urp_draw_text_cgx_forcedmono(rp, dc, pos, p, remaining);
         else

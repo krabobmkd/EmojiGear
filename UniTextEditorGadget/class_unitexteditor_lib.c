@@ -58,7 +58,7 @@ const char Lib_ID[]= "unitexteditor.gadget";
 
 Class *UniTextEditorClass = NULL;
 
-void UniTextEditor_Exit(void);
+int UniTextEditor_Exit(void);
 // UNITEXTEDITOR_STATIC
 int UniTextEditor_Init(void)
 {
@@ -131,14 +131,21 @@ failinit:
 
 //void bdbclose();
 
-void UniTextEditor_Exit(void)
+/* returns 0 (and keeps everything) if objects of the class are still
+ * alive, 1 when the class is gone and the library can be unloaded. */
+int UniTextEditor_Exit(void)
 {
 //bdbclose();
     if (UniTextEditorClass) {
 #ifndef UNITEXTEDITOR_STATIC
         RemoveClass(UniTextEditorClass);
 #endif
-        FreeClass(UniTextEditorClass);
+        if (!FreeClass(UniTextEditorClass)) {
+#ifndef UNITEXTEDITOR_STATIC
+            AddClass(UniTextEditorClass);
+#endif
+            return 0;
+        }
         UniTextEditorClass = NULL;
     }
 #ifndef UNITEXTEDITOR_STATIC
@@ -177,7 +184,7 @@ void UniTextEditor_Exit(void)
         DOSBase = NULL;
     }
 #endif
-
+    return 1;
 }
 /* works for both static and dynamic */
 Class *UNITEXTEDITOR_GetClass()
