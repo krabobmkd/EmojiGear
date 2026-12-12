@@ -4,7 +4,7 @@
 #define CLIB_UTF8RASTPORT_PROTOS_H
 
 /*
-**   $VER: utf8rastport_protos.h $VER: utf8rastport_lib.sfd 1.0 (06.05.2026) $VER: utf8rastport_lib.sfd 1.0 (06.05.2026)
+**   $VER: utf8rastport_protos.h $VER: utf8rastport_lib.sfd 7.0 (12.12.2026) $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
 **
 **   C prototypes. For use with 32 bit integers only.
 **
@@ -73,18 +73,19 @@ VOID URPDC_SetDrawScreen(struct URPDrawContext * dc, struct Screen * screen);
 VOID URPDC_UpdateColorMap(struct URPDrawContext * dc, struct Screen * screen);
 ULONG URPDC_RemapRGB24ToPen8(struct URPDrawContext * dc, CONST UBYTE * srcRGB, UBYTE * dstPen, ULONG pixelCount);
 
-/*------ Image decoding (V7) ------*/
-
-UBYTE * URP_DecodePNG(CONST UBYTE * data, ULONG len, ULONG * width, ULONG * height);
-VOID URP_FreePixels(UBYTE * pixels);
+/*--- functions in V7 or higher ---*/
 
 /*------ Image glyph sets (V7) ------*/
 
 struct URPGlyphSet * URPGS_Create(void);
 VOID URPGS_Retain(struct URPGlyphSet * gs);
 VOID URPGS_Release(struct URPGlyphSet * gs);
-BOOL URPGS_SetGlyph(struct URPGlyphSet * gs, ULONG codepoint, CONST UBYTE * rgba, ULONG width, ULONG height, ULONG flags);
+BOOL URPGS_SetGlyph(struct URPGlyphSet * gs, ULONG codepoint, CONST struct URPImage * image);
 VOID URPGS_RemoveGlyph(struct URPGlyphSet * gs, ULONG codepoint);
+
+/*------ Drawing to a 32-bit buffer (V7) ------*/
+
+VOID URPArgbDrawTextUTF8(CONST struct URPImage * target, struct URPDrawContext * dc, struct URPTextPos * pos, CONST STRPTR utf8, ULONG maxChars);
 
 #ifdef __cplusplus
 }

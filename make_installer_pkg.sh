@@ -146,6 +146,10 @@ mkdir -p "$PKG/sdk/examples"
 cp "$BUILD/examples/testMUIUniTextEditor" "$PKG/sdk/examples/testMUIUniTextEditor"
 cp "$BUILD/examples/TestUtf8DrawText"     "$PKG/sdk/examples/TestUtf8DrawText"
 cp "$BUILD/examples/testunibutton"        "$PKG/sdk/examples/testunibutton"
+# Only built when the ogles2.library SDK is found (see sdk/examples/CMakeLists.txt).
+if [ -f "$BUILD/examples/testogles2christmas" ]; then
+    cp "$BUILD/examples/testogles2christmas" "$PKG/sdk/examples/testogles2christmas"
+fi
 
 # ---------------------------------------------------------------------------
 # Summary

@@ -5,9 +5,11 @@
  * in utf8rastport.c.  LockBitMapTags / UnLockBitMap are the caller's
  * responsibility (done once per string, outside the glyph loop).
  *
- * Two blend routines are generated for each of the 13 non-LUT8 formats:
+ * Three blend routines are generated for each of the 13 non-LUT8 formats:
  *   gray_<FMT>  –  source is URP_CACHE_GRAY (1 byte alpha, fg colour from dc)
  *   rgba_<FMT>  –  source is URP_CACHE_RGBA (R,G,B,A per pixel)
+ *   full_<FMT>  –  same source, exact premultiplied blending
+ *                  (URP_PREF_FULL_ARGB_BLEND)
  *
  * Must only be called when CyberGfxBase != NULL.
  */
@@ -59,6 +61,7 @@ typedef void (*urp_pixblend_fn)(REG(a0, const struct urp_blend_ctx *),
 struct urp_blend_vtable {
     urp_pixblend_fn gray;
     urp_pixblend_fn rgba;
+    urp_pixblend_fn full;   /* rgba, with URP_PREF_FULL_ARGB_BLEND */
 };
 
 

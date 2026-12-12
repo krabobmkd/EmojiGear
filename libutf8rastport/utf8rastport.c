@@ -40,6 +40,7 @@
 #include <utility/hooks.h>
 
 #include "urp_cgx_blend.h"
+#include "urp_argb_blend.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -588,10 +589,12 @@ static void urp_cache_free_all(struct URPGlyphCache *cache)
 
 }
 
-/* Drop every cache entry built from the attached URPGlyphSet (isCustom):
- * called when the set changed (generation mismatch) or was swapped.
- * Font glyph entries are kept. */
-static void urp_cache_evict_custom(struct URPGlyphCache *cache)
+/* Drop cache entries built from a URPGlyphSet (isCustom); font glyph
+ * entries are kept. gs == NULL: all of them (set swapped or detached).
+ * Otherwise only those whose image was replaced or removed in gs since they
+ * were built; the caller then holds gs->sem (shared is enough). */
+static void urp_cache_evict_custom(struct URPGlyphCache *cache,
+                                   const struct URPGlyphSet *gs)
 {
     int i;
     BOOL waited = FALSE;
@@ -600,7 +603,12 @@ static void urp_cache_evict_custom(struct URPGlyphCache *cache)
     for (i = 0; i < URP_GLYPH_HASH; i++) {
         pp = &cache->buckets[i];
         while ((e = *pp) != NULL) {
-            if (!e->isCustom) { pp = &e->next; continue; }
+            BOOL keep = !e->isCustom;
+            if (!keep && gs) {
+                const struct URPGSEntry *gse = urp_glyphset_find(gs, e->codepoint);
+                keep = (gse && gse->generation == e->customGen);
+            }
+            if (keep) { pp = &e->next; continue; }
             /* wait pending draw to end - must be done before any FreeBitMap(); */
             if (!waited) { WaitBlit(); waited = TRUE; }
             *pp = e->next;
@@ -879,7 +887,7 @@ static void blit_bgra_to_rgba(FT_Bitmap *src, UBYTE *dst,
  * uses source rows 2N and 2N+1, and the output occupies 1/4 the source
  * footprint, so the write head never catches the read head.
  * ========================================================================= */
-void halve_bgra(const UBYTE *src, int srcW, int srcH, int srcPitch,
+static void halve_bgra(const UBYTE *src, int srcW, int srcH, int srcPitch,
                         UBYTE *dst, int dstPitch)
 {
     const UBYTE *srcY = src;
@@ -1558,7 +1566,7 @@ struct URPDrawContext *URPDC_Create(REG(a0, const char *name))
     dc->numFonts     = 0;
     dc->currentFriendBitmap = NULL;
     dc->prefFlags    = 0;
-    dc->draw.ARGB    = 0x00FFFFFF;
+    dc->draw.ARGB    = 0xFFFFFFFF; /* A: only for URPArgbDrawTextUTF8() */
     dc->bgPen = dc->txtPen = -1;
     dc->tabSpaces    = 4;
 
@@ -1890,7 +1898,13 @@ void  URPDC_SetDrawColor(REG(a0, struct URPDrawContext *dc),
 
     /*important or flush clut cache constantly */
 
-    if(textRGB == dc->draw.ARGB && dc->background.ARGB == backgroundRGB) return;
+    if(((textRGB ^ dc->draw.ARGB) & 0x00FFFFFF) == 0 && dc->background.ARGB == backgroundRGB)
+    {
+        /* The A byte (URPArgbDrawTextUTF8() opacity) isn't baked in any
+         * cache: text can be faded without flushing anything. */
+        dc->draw.ARGB = textRGB;
+        return;
+    }
 
     ObtainSemaphore(&dc->sem);
         dc->draw.ARGB = textRGB;
@@ -2167,7 +2181,7 @@ void URPDC_SetAttribsA(REG(a0, struct URPDrawContext *dc),
                 struct URPGlyphSet *ngs = (struct URPGlyphSet *)v;
                 if (ngs != dc->glyphSet) {
                     if (ngs) URPGS_Retain(ngs);
-                    urp_cache_evict_custom(&dc->cache);
+                    urp_cache_evict_custom(&dc->cache, NULL);
                     if (dc->glyphSet) URPGS_Release(dc->glyphSet);
                     dc->glyphSet    = ngs;
                     dc->glyphSetGen = ngs ? ngs->generation : 0;
@@ -2574,24 +2588,90 @@ static struct URPGlyphEntry *urp_get_font_glyph(struct URPDrawContext *dc,
     return ge;
 }
 
+/* Most source pixels averaged per side for one destination pixel: beyond
+ * that the box is subsampled, so a big image costs no more than
+ * URP_BOX_MAX^2 reads per pixel drawn (and the sums below can't overflow). */
+#define URP_BOX_MAX  8
+
+/*
+ * blit_argb_to_rgba()
+ *
+ * Scales a straight (non-premultiplied) A,R,G,B image, or R,G,B,A with
+ * rgba TRUE (URPIMF_RGBA), into a premultiplied R,G,B,A cache buffer, in one pass and without touching the source, which
+ * belongs to the application. filter: average the source box covered by
+ * each pixel, colours weighted by alpha so that the colour hidden under
+ * transparent pixels never bleeds in; otherwise nearest neighbour.
+ */
+static void blit_argb_to_rgba(const UBYTE *src, int srcW, int srcH, int srcPitch,
+                              UBYTE *dst, int dstW, int dstH, int dstPitch,
+                              BOOL filter, BOOL rgba)
+{
+    int x, y;
+    int oA = rgba ? 3 : 0, oR = rgba ? 0 : 1, oG = rgba ? 1 : 2, oB = rgba ? 2 : 3;
+
+    for (y = 0; y < dstH; y++) {
+        UBYTE *dp    = dst + y * dstPitch;
+        int    sy0   = (y * srcH) / dstH;
+        int    sy1   = filter ? ((y + 1) * srcH) / dstH : 0;
+        int    stepY;
+
+        if (sy1 <= sy0) sy1 = sy0 + 1;
+        stepY = (sy1 - sy0 + URP_BOX_MAX - 1) / URP_BOX_MAX;
+
+        for (x = 0; x < dstW; x++, dp += 4) {
+            int   sx0 = (x * srcW) / dstW;
+            int   sx1 = filter ? ((x + 1) * srcW) / dstW : 0;
+            int   stepX, sx, sy;
+            ULONG a = 0, r = 0, g = 0, b = 0, n = 0, div;
+
+            if (sx1 <= sx0) sx1 = sx0 + 1;
+            stepX = (sx1 - sx0 + URP_BOX_MAX - 1) / URP_BOX_MAX;
+
+            for (sy = sy0; sy < sy1; sy += stepY) {
+                const UBYTE *sp = src + sy * srcPitch + sx0 * 4;
+                for (sx = sx0; sx < sx1; sx += stepX, sp += stepX * 4) {
+                    ULONG pa = sp[oA];
+                    n++;
+                    if (pa == 0) continue;
+                    a += pa;
+                    r += pa * sp[oR];
+                    g += pa * sp[oG];
+                    b += pa * sp[oB];
+                }
+            }
+            if (a == 0) {
+                dp[0] = dp[1] = dp[2] = dp[3] = 0;
+                continue;
+            }
+            div = n * 255;
+            dp[0] = (UBYTE)((r + (div >> 1)) / div);
+            dp[1] = (UBYTE)((g + (div >> 1)) / div);
+            dp[2] = (UBYTE)((b + (div >> 1)) / div);
+            dp[3] = (UBYTE)((a + (n >> 1)) / n);
+        }
+    }
+}
+
 /*
  * urp_fill_custom_entry()
  *
  * Build a cache entry for image glyph gse (caller holds its set's
- * semaphore). Sized like the DC's own color emoji so both look alike in a
- * line: same height, baseline offset and spacing as its U+1F600 glyph,
- * width from the image's aspect ratio. Without an emoji font, falls back
- * to the ascender of the DC's fonts. The pixels go through the same
- * urp_blit_to_cache() as a CBDT bitmap (gse is premultiplied BGRA too),
- * so scaling, URP_PREF_HIGHFILTERING and every draw path work unchanged.
+ * semaphore, which keeps the application's pixels valid meanwhile). Sized
+ * like the DC's own color emoji so both look alike in a line: same height,
+ * baseline offset and spacing as its U+1F600 glyph, width from the image's
+ * aspect ratio, or equal to the height with URPIMF_SQUARE (the image is
+ * then fitted and centered in that cell). Without an emoji font, falls
+ * back to the ascender of the DC's fonts. The result is a regular
+ * URP_CACHE_RGBA entry, so every draw path and the CLUT remapping work on
+ * it unchanged.
  */
 static struct URPGlyphEntry *urp_fill_custom_entry(struct URPDrawContext   *dc,
                                                     const struct URPGSEntry *gse,
                                                     ULONG                    cp)
 {
     struct URPGlyphEntry *ref, *entry;
-    FT_Bitmap bm;
-    int   targetH, dstW, dstH, pitch, pad;
+    const struct URPImage *im = &gse->image;
+    int   targetH, dstW, dstH, imgW, imgH, pitch, pad;
     WORD  bearingX, bearingY;
 
     ref = urp_get_font_glyph(dc, 0x1F600UL, NULL, NULL);
@@ -2609,9 +2689,22 @@ static struct URPGlyphEntry *urp_fill_custom_entry(struct URPDrawContext   *dc,
     if (pad < 1) pad = 1;
     if (targetH < 1) targetH = 1;
 
-    dstH  = targetH;
-    dstW  = ((int)gse->width * targetH + (int)gse->height / 2) / (int)gse->height;
-    if (dstW < 1) dstW = 1;
+    imgH = targetH;
+    imgW = ((int)im->width * targetH + (int)im->height / 2) / (int)im->height;
+    dstH = targetH;
+    if (im->flags & URPIMF_SQUARE) {
+        dstW = targetH;
+        if (imgW > dstW) {
+            imgW = dstW;
+            imgH = ((int)im->height * dstW + (int)im->width / 2) / (int)im->width;
+            if (imgH < 1) imgH = 1;
+        }
+        if (imgW < 1) imgW = 1;
+    } else {
+        if (imgW < 1) imgW = 1;
+        if (imgW > URP_CUSTOM_MAX_WIDTH) imgW = URP_CUSTOM_MAX_WIDTH;
+        dstW = imgW;
+    }
     pitch = dstW * 4;
 
     entry = (struct URPGlyphEntry *)AllocVec(sizeof(*entry), MEMF_CLEAR);
@@ -2619,18 +2712,19 @@ static struct URPGlyphEntry *urp_fill_custom_entry(struct URPDrawContext   *dc,
     entry->pixels = (UBYTE *)AllocVec((ULONG)(pitch * dstH), MEMF_CLEAR);
     if (!entry->pixels) { FreeVec(entry); return NULL; }
 
-    memset(&bm, 0, sizeof(bm));
-    bm.rows       = gse->height;
-    bm.width      = gse->width;
-    bm.pitch      = (int)gse->width * 4;
-    bm.buffer     = gse->bgra;
-    bm.pixel_mode = FT_PIXEL_MODE_BGRA;
-    urp_blit_to_cache(dc, &bm, entry->pixels, dstW, dstH, pitch, URP_CACHE_RGBA);
+    blit_argb_to_rgba(im->argb, (int)im->width, (int)im->height,
+                      (int)im->bytesPerRow,
+                      entry->pixels + ((dstH - imgH) / 2) * pitch
+                                    + ((dstW - imgW) / 2) * 4,
+                      imgW, imgH, pitch,
+                      (dc->prefFlags & URP_PREF_HIGHFILTERING) ? TRUE : FALSE,
+                      (im->flags & URPIMF_RGBA) ? TRUE : FALSE);
 
     entry->codepoint = cp;
     entry->style     = dc->currentStyle;
     entry->pixelFmt  = URP_CACHE_RGBA;
     entry->isCustom  = 1;
+    entry->customGen = gse->generation;
     entry->width     = (WORD)dstW;
     entry->rows      = (WORD)dstH;
     entry->bearingX  = bearingX;
@@ -2653,8 +2747,10 @@ static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
         /* Unlocked read of a ULONG: at worst one stale check, caught by the
          * next lookup. */
         if (dc->glyphSetGen != gs->generation) {
-            urp_cache_evict_custom(&dc->cache);
+            ObtainSemaphoreShared(&gs->sem);
+            urp_cache_evict_custom(&dc->cache, gs);
             dc->glyphSetGen = gs->generation;
+            ReleaseSemaphore(&gs->sem);
         }
         if ((ULONG)cp >= gs->minCp && (ULONG)cp <= gs->maxCp) {
             struct URPGlyphEntry    *ge;
@@ -2705,6 +2801,13 @@ static struct URPGlyphEntry *urp_get_notfound(struct URPDrawContext *dc)
  *
  * Without a Layer the original single-pass path is used unchanged.
  * ========================================================================= */
+
+/* Blender for colour glyphs, according to URP_PREF_FULL_ARGB_BLEND. */
+INLINE urp_pixblend_fn urp_cgx_color_fn(const struct urp_blend_vtable *vt,
+                                        const struct URPDrawContext *dc)
+{
+    return (dc->prefFlags & URP_PREF_FULL_ARGB_BLEND) ? vt->full : vt->rgba;
+}
 
 /* BackFillMsg is not defined in AmigaOS 3.x system headers; mirror it here. */
 struct urp_bf_msg {
@@ -2842,7 +2945,7 @@ static void urp_cgx_clip_hook_func(
                         ctx.ge = ge;
                         ctx.dx = gx + layer_x;
                         ctx.dy = gy + layer_y;
-                        vt->rgba(&ctx, hd->dc);
+                        urp_cgx_color_fn(vt, hd->dc)(&ctx, hd->dc);
                     }
                     break;
             }
@@ -2912,7 +3015,7 @@ static void urp_cgx_clip_hook_func(
                         ctx.ge = ge;
                         ctx.dx = gx + layer_x;
                         ctx.dy = gy + layer_y;
-                        vt->rgba(&ctx, hd->dc);
+                        urp_cgx_color_fn(vt, hd->dc)(&ctx, hd->dc);
                     }
                     break;
             }
@@ -3048,7 +3151,7 @@ static void urp_draw_text_cgx(struct RastPort      *rp,
                     ctx.ge = ge;
                     ctx.dx = gx;
                     ctx.dy = gy;
-                    vt->rgba(&ctx, dc);
+                    urp_cgx_color_fn(vt, dc)(&ctx, dc);
                 }
                 break;
         }
@@ -3183,7 +3286,7 @@ static void urp_draw_text_cgx_forcedmono(struct RastPort      *rp,
                     ctx.ge = ge;
                     ctx.dx = gx;
                     ctx.dy = gy;
-                    vt->rgba(&ctx, dc);
+                    urp_cgx_color_fn(vt, dc)(&ctx, dc);
                 }
                 break;
         }
@@ -3701,4 +3804,71 @@ void URPDrawTextUTF8(REG(a0, struct RastPort      *rp),
     dc->currentFriendBitmap = NULL;
     dc->tabOriginX = 0;
 
+}
+
+
+/* =========================================================================
+ * URPArgbDrawTextUTF8  –  public entry point, 32-bit buffer target
+ *
+ * Same text layout as URPDrawTextUTF8() and same glyph cache (its pixels
+ * don't depend on the target), but no graphics.library or CyberGraphX at
+ * all: glyphs are blended straight into the application's memory. The pen
+ * is kept in LONGs, urp_argb_draw_glyph() clips every glyph to the image.
+ * ========================================================================= */
+
+void URPArgbDrawTextUTF8(REG(a0, const struct URPImage *target),
+                         REG(a1, struct URPDrawContext *dc),
+                         REG(a2, struct URPTextPos    *pos),
+                         REG(a3, const char           *utf8),
+                         REG(d0, ULONG                maxChars))
+{
+    struct urp_argb_target  t;
+    struct URPGlyphEntry   *ge;
+    const unsigned char    *p = (const unsigned char *)utf8;
+    unsigned long           cp;
+    int                     remaining;
+    LONG                    x, y, startX, lineH, cellW = 0;
+
+    if (!target || !dc || !pos || !utf8) return;
+    if (*utf8 == 0 || !urp_argb_target_init(&t, target, dc)) {
+        dc->tabOriginX = 0;  /* applies to one call only, see URPDrawTextUTF8 */
+        return;
+    }
+    dc->numberOfGlyphsNotFound = 0;
+    remaining = ((int)maxChars < 0) ? 32767 : maxChars;
+
+    if (dc->prefFlags & URP_PREF_FORCE_MONOSPACE) {
+        if (dc->monoAdvanceX <= 0) urp_compute_mono_advance(dc);
+        cellW = (dc->monoAdvanceX > 0) ? dc->monoAdvanceX : 8;
+    }
+    startX = x = pos->x;
+    y      = pos->y;
+    lineH  = urp_line_height(dc);
+
+    while ((cp = urp_utf8_next(&p, &remaining)) != 0) {
+        LONG cellOff = 0;
+
+        if (cp == 0x0a) { y += lineH; x = startX; continue; }
+        if (cp == 0x09) { x += urp_tab_advance(dc, x); continue; }
+        if (urp_is_variation_selector(cp)) continue;
+
+        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        if (!ge) {
+            if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
+                dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;
+            ge = urp_get_notfound(dc);
+        }
+        if (ge && ge->width > 0 && ge->rows > 0) {
+            if (cellW) {
+                cellOff = (cellW - ge->advanceX) / 2;
+                if (cellOff < 0) cellOff = 0;
+            }
+            urp_argb_draw_glyph(&t, ge, x + cellOff + ge->bearingX, y - ge->bearingY);
+        }
+        if (cellW)   x += cellW;
+        else if (ge) x += ge->advanceX;
+    }
+    pos->x = (WORD)x;
+    pos->y = (WORD)y;
+    dc->tabOriginX = 0;
 }

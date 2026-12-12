@@ -6,23 +6,23 @@
  * (cache entry building, eviction) lives in utf8rastport.c next to the
  * font glyph code it reuses. This file only manages the set itself.
  *
- * Images arrive as straight R,G,B,A (what URP_DecodePNG returns) and are
- * stored as premultiplied B,G,R,A, the format FreeType uses for color emoji
- * bitmaps, so building a DC cache entry from one is the same operation as
- * for a CBDT glyph.
+ * The set references the application's original images (struct URPImage,
+ * straight A,R,G,B at their native size), it never copies, converts or
+ * frees them: the application keeps them valid while they are linked. Each
+ * DC scales what it needs from them into its own glyph cache.
  *
  * Concurrency: a set may be shared by DCs used from several tasks. Lookups
  * (and the DC building its cache entry from the pixels) hold gs->sem
- * shared; set/remove hold it exclusive. Each change bumps gs->generation,
- * which attached DCs compare with their own copy to know their cached
- * custom glyphs are out of date.
+ * shared; set/remove hold it exclusive, so once URPGS_SetGlyph() or
+ * URPGS_RemoveGlyph() returns nobody reads the previous pixels any more.
+ * Each change bumps gs->generation, which attached DCs compare with their
+ * own copy to know they must look for outdated cached glyphs.
  */
 
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <exec/semaphores.h>
 #include <proto/exec.h>
-#include <string.h>
 
 #include "compilers.h"
 #include "urp_internal.h"
@@ -79,82 +79,33 @@ void URPGS_Release(REG(a0, struct URPGlyphSet *gs))
     for (i = 0; i < URPGS_HASH; i++) {
         for (e = gs->buckets[i]; e; e = next) {
             next = e->next;
-            if (e->bgra) FreeVec(e->bgra);
             FreeVec(e);
         }
     }
     FreeVec(gs);
 }
 
-/* Straight R,G,B,A -> premultiplied B,G,R,A (FreeType's rounding). */
-static void urp_gs_premultiply(const UBYTE *src, UBYTE *dst, ULONG pixels)
-{
-    while (pixels--) {
-        ULONG a = src[3];
-        if (a == 255) {
-            dst[0] = src[2]; dst[1] = src[1]; dst[2] = src[0];
-        } else if (a == 0) {
-            dst[0] = dst[1] = dst[2] = 0;
-        } else {
-            ULONG t;
-            t = a * src[2] + 0x80; dst[0] = (UBYTE)((t + (t >> 8)) >> 8);
-            t = a * src[1] + 0x80; dst[1] = (UBYTE)((t + (t >> 8)) >> 8);
-            t = a * src[0] + 0x80; dst[2] = (UBYTE)((t + (t >> 8)) >> 8);
-        }
-        dst[3] = (UBYTE)a;
-        src += 4;
-        dst += 4;
-    }
-}
-
 BOOL URPGS_SetGlyph(REG(a0, struct URPGlyphSet *gs), REG(d0, ULONG codepoint),
-                    REG(a1, const UBYTE *rgba), REG(d1, ULONG width),
-                    REG(d2, ULONG height), REG(d3, ULONG flags))
+                    REG(a1, const struct URPImage *image))
 {
-    UBYTE *bgra;
-    ULONG  w = width, h = height;
     ULONG  hb;
     struct URPGSEntry *e;
 
-    (void)flags;  /* reserved, pass 0 */
-    if (!gs || !rgba || w == 0 || h == 0 ||
-        w > URP_PNG_MAX_SIZE || h > URP_PNG_MAX_SIZE)
+    if (!gs || !image || !image->argb ||
+        image->width == 0 || image->width > URPIM_MAX_SIZE ||
+        image->height == 0 || image->height > URPIM_MAX_SIZE ||
+        (image->bytesPerRow != 0 && image->bytesPerRow < image->width * 4))
         return FALSE;
-
-    bgra = (UBYTE *)AllocVec(w * h * 4UL, MEMF_ANY);
-    if (!bgra) return FALSE;
-    urp_gs_premultiply(rgba, bgra, w * h);
-
-    /* Keep at most URPGS_MAX_STORE_SIZE per side: halving in place is safe
-     * (see halve_bgra), then copy to an exact-size block. */
-    if (w > URPGS_MAX_STORE_SIZE || h > URPGS_MAX_STORE_SIZE) {
-        UBYTE *exact;
-        while ((w > URPGS_MAX_STORE_SIZE || h > URPGS_MAX_STORE_SIZE) &&
-               w >= 2 && h >= 2) {
-            halve_bgra(bgra, (int)w, (int)h, (int)(w * 4), bgra, (int)((w / 2) * 4));
-            w /= 2;
-            h /= 2;
-        }
-        exact = (UBYTE *)AllocVec(w * h * 4UL, MEMF_ANY);
-        if (exact) {
-            memcpy(exact, bgra, w * h * 4UL);
-            FreeVec(bgra);
-            bgra = exact;
-        }
-    }
 
     ObtainSemaphore(&gs->sem);
     hb = urp_gs_hash(codepoint);
     for (e = gs->buckets[hb]; e; e = e->next)
         if (e->codepoint == codepoint) break;
 
-    if (e) {
-        if (e->bgra) FreeVec(e->bgra);
-    } else {
+    if (!e) {
         e = (struct URPGSEntry *)AllocVec(sizeof(*e), MEMF_PUBLIC | MEMF_CLEAR);
         if (!e) {
             ReleaseSemaphore(&gs->sem);
-            FreeVec(bgra);
             return FALSE;
         }
         e->codepoint = codepoint;
@@ -164,10 +115,9 @@ BOOL URPGS_SetGlyph(REG(a0, struct URPGlyphSet *gs), REG(d0, ULONG codepoint),
         if (codepoint < gs->minCp) gs->minCp = codepoint;
         if (codepoint > gs->maxCp) gs->maxCp = codepoint;
     }
-    e->width  = (UWORD)w;
-    e->height = (UWORD)h;
-    e->bgra   = bgra;
-    gs->generation++;
+    e->image = *image;
+    if (e->image.bytesPerRow == 0) e->image.bytesPerRow = image->width * 4;
+    e->generation = ++gs->generation;
     ReleaseSemaphore(&gs->sem);
     return TRUE;
 }
@@ -181,7 +131,6 @@ void URPGS_RemoveGlyph(REG(a0, struct URPGlyphSet *gs), REG(d0, ULONG codepoint)
     for (pp = &gs->buckets[urp_gs_hash(codepoint)]; (e = *pp) != NULL; pp = &e->next) {
         if (e->codepoint == codepoint) {
             *pp = e->next;
-            if (e->bgra) FreeVec(e->bgra);
             FreeVec(e);
             gs->count--;
             gs->generation++;

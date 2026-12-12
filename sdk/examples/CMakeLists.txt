@@ -44,3 +44,26 @@ target_include_directories(testMUIUniTextEditor PUBLIC
     ${MUI_INCLUDE_DIR}
 )
 target_compile_options(testMUIUniTextEditor PRIVATE ${AMIGA_COMPILER_OPTIONS} )
+
+
+# ogles2.library SDK (OpenGL ES 2 for PiStorm + Pi 4). Without it, the example is skipped.
+set(OGLES2_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../../amigacommonlibs/extrasdk/ogles2"
+    CACHE PATH "Path to the ogles2.library SDK")
+
+if(EXISTS "${OGLES2_SDK}/include/proto/ogles2.h")
+    add_executable(testogles2christmas testogles2christmas.c)
+    target_include_directories(testogles2christmas PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../include
+        ${OGLES2_SDK}/include
+    )
+    # ogles2 needs a PiStorm, so there is always a fast CPU and a FPU.
+    # -fbbb=... without "e": that pass of gcc 6.5 breaks float to int conversions.
+    # -fno-builtin-...: else gcc merges sinf+cosf in cexpf, missing in the libc.
+    target_compile_options(testogles2christmas PRIVATE -m68060 -mhard-float -O2
+        -fbbb=abcfhilmnprsz0 -fno-builtin-sinf -fno-builtin-cosf -Wall)
+    target_link_options(testogles2christmas PRIVATE -m68060 -mhard-float)
+    target_link_libraries(testogles2christmas PRIVATE -L${OGLES2_SDK}/lib ogles2 m)
+else()
+    message(STATUS "ogles2 SDK not found in ${OGLES2_SDK}: testogles2christmas is not built")
+endif()

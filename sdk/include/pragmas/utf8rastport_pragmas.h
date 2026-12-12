@@ -3,7 +3,7 @@
 #define PRAGMAS_UTF8RASTPORT_PRAGMAS_H
 
 /*
-**   $VER: utf8rastport_pragmas.h $VER: utf8rastport_lib.sfd 1.0 (06.05.2026) $VER: utf8rastport_lib.sfd 1.0 (06.05.2026)
+**   $VER: utf8rastport_pragmas.h $VER: utf8rastport_lib.sfd 7.0 (12.12.2026) $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
 **
 **   Direct ROM interface (pragma) definitions.
 **
@@ -154,46 +154,40 @@
  #pragma amicall(URPBase, 0x96, URPDC_RemapRGB24ToPen8(a0,a1,a2,d0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URP_DecodePNG 9c a90804
+ #pragma libcall URPBase URPGS_Create 9c 00
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0x9c, URP_DecodePNG(a0,d0,a1,a2))
+ #pragma amicall(URPBase, 0x9c, URPGS_Create())
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URP_FreePixels a2 801
+ #pragma libcall URPBase URPGS_Retain a2 801
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xa2, URP_FreePixels(a0))
+ #pragma amicall(URPBase, 0xa2, URPGS_Retain(a0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URPGS_Create a8 00
+ #pragma libcall URPBase URPGS_Release a8 801
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xa8, URPGS_Create())
+ #pragma amicall(URPBase, 0xa8, URPGS_Release(a0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URPGS_Retain ae 801
+ #pragma libcall URPBase URPGS_SetGlyph ae 90803
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xae, URPGS_Retain(a0))
+ #pragma amicall(URPBase, 0xae, URPGS_SetGlyph(a0,d0,a1))
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URPGS_Release b4 801
+ #pragma libcall URPBase URPGS_RemoveGlyph b4 0802
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xb4, URPGS_Release(a0))
+ #pragma amicall(URPBase, 0xb4, URPGS_RemoveGlyph(a0,d0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 #ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URPGS_SetGlyph ba 32190806
+ #pragma libcall URPBase URPArgbDrawTextUTF8 ba 0ba9805
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xba, URPGS_SetGlyph(a0,d0,a1,d1,d2,d3))
-#endif /* __CLIB_PRAGMA_AMICALL */
-#ifdef __CLIB_PRAGMA_LIBCALL
- #pragma libcall URPBase URPGS_RemoveGlyph c0 0802
-#endif /* __CLIB_PRAGMA_LIBCALL */
-#ifdef __CLIB_PRAGMA_AMICALL
- #pragma amicall(URPBase, 0xc0, URPGS_RemoveGlyph(a0,d0))
+ #pragma amicall(URPBase, 0xba, URPArgbDrawTextUTF8(a0,a1,a2,a3,d0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 
 #endif /* PRAGMAS_UTF8RASTPORT_PRAGMAS_H */

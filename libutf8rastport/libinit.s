@@ -92,14 +92,13 @@ CALL	MACRO
 	XREF _URPDC_UpdateColorMap
 	XREF _URPDC_RemapRGB24ToPen8
 
-	XREF _URP_DecodePNG
-	XREF _URP_FreePixels
-
 	XREF _URPGS_Create
 	XREF _URPGS_Retain
 	XREF _URPGS_Release
 	XREF _URPGS_SetGlyph
 	XREF _URPGS_RemoveGlyph
+
+	XREF _URPArgbDrawTextUTF8
 
 	XREF _CLibInit
 	XREF _CLibClose
@@ -183,13 +182,12 @@ LibFuncTable:
 	DC.L	_URPDC_UpdateColorMap
 	DC.L	_URPDC_RemapRGB24ToPen8
 	; V7
-	DC.L	_URP_DecodePNG
-	DC.L	_URP_FreePixels
 	DC.L	_URPGS_Create
 	DC.L	_URPGS_Retain
 	DC.L	_URPGS_Release
 	DC.L	_URPGS_SetGlyph
 	DC.L	_URPGS_RemoveGlyph
+	DC.L	_URPArgbDrawTextUTF8
 
 	DC.L	-1 ; end marker
 

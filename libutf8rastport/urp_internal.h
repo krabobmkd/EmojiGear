@@ -47,8 +47,9 @@ struct URPGlyphEntry {
     UBYTE   style;       /* URP_STYLE_* – part of the cache key */
     UBYTE   pixelFmt;    /* URP_CACHE_MONO / GRAY / RGBA */
     UBYTE   isCustom;    /* built from a URPGlyphSet image, not a font --
-                          * dropped when the set changes (urp_cache_evict_custom) */
+                          * dropped when that image changes (urp_cache_evict_custom) */
     UBYTE   pad;
+    ULONG   customGen;   /* isCustom: URPGSEntry.generation it was built from */
 
     WORD   width;
     WORD   rows;
@@ -263,7 +264,7 @@ struct URPDrawContext {
 
     /* Image glyph set (URPDCA_GlyphSet), retained; NULL if none.
      * glyphSetGen is the set's generation when this DC's cached custom
-     * entries were last valid: on mismatch they are all dropped. */
+     * entries were last checked: on mismatch the outdated ones are dropped. */
     struct URPGlyphSet *glyphSet;
     ULONG               glyphSetGen;
 };
@@ -271,18 +272,22 @@ struct URPDrawContext {
 
 /* -------------------------------------------------------------------------
  * Image glyph sets (urp_glyphset.c) -- see URPDCA_GlyphSet in the public
- * header. Images are kept as premultiplied B,G,R,A, exactly what FreeType
- * hands out for CBDT color emoji, so a DC builds its cache entry from one
- * through the very same urp_blit_to_cache() path.
+ * header. The set only references the application's original ARGB images;
+ * the scaled/remapped copies live in each DC's glyph cache.
  * ------------------------------------------------------------------------- */
 
 #define URPGS_HASH  64
 
+/* Widest cached image glyph, in pixels (very wide images are squeezed):
+ * keeps URPGlyphEntry.pitch, a WORD, far from overflowing. */
+#define URP_CUSTOM_MAX_WIDTH  2048
+
 struct URPGSEntry {
     struct URPGSEntry *next;
     ULONG  codepoint;
-    UWORD  width, height;
-    UBYTE *bgra;            /* premultiplied B,G,R,A, pitch = width*4 */
+    ULONG  generation;      /* the set's generation when image was linked */
+    struct URPImage image;  /* copy of the caller's struct (bytesPerRow
+                             * resolved); argb is the caller's memory */
 };
 
 struct URPGlyphSet {
@@ -301,9 +306,5 @@ void URPGS_Release(REG(a0, struct URPGlyphSet *gs));
 
 /* Caller holds gs->sem (shared is enough). NULL if cp not in the set. */
 const struct URPGSEntry *urp_glyphset_find(const struct URPGlyphSet *gs, ULONG cp);
-
-/* 2x2 box downscale of a 4-byte/pixel image (utf8rastport.c). */
-void halve_bgra(const UBYTE *src, int srcW, int srcH, int srcPitch,
-                UBYTE *dst, int dstPitch);
 
 #endif /* URP_INTERNAL_H */

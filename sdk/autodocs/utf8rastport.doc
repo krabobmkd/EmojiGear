@@ -21,6 +21,7 @@ utf8rastport.library/URPDC_HorizontalOffsetArrayUTF8
 utf8rastport.library/URPDrawTextUTF8
 utf8rastport.library/URPDC_SetDrawScreen
 utf8rastport.library/URPDC_UpdateColorMap
+utf8rastport.library/URPArgbDrawTextUTF8
 
 utf8rastport.library/--datasheet--           utf8rastport.library/--datasheet--
 
@@ -79,6 +80,13 @@ utf8rastport.library/--datasheet--           utf8rastport.library/--datasheet--
         URP_PREF_FORCE_MONOSPACE (1<<3)
             Force all glyphs to advance by the same fixed width, even
             when the active font is proportionally spaced.
+
+        URP_PREF_FULL_ARGB_BLEND (1<<4)  (V7)
+            On CyberGraphX 16/24/32 bit rastports, blend colour glyphs
+            (emoji, image glyphs) exactly with the background, instead
+            of an approximation that darkens their smooth edges.  No
+            effect on 8-bit and native screens.  Always on for
+            URPArgbDrawTextUTF8().
 
     STYLE FLAGS
         URP_STYLE_NORMAL  (0)
@@ -828,3 +836,64 @@ utf8rastport.library/URPDC_UpdateColorMap                                     \
 
     SEE ALSO
         URPDC_SetDrawScreen, URPDC_SetDrawColor, URPDrawTextUTF8
+
+utf8rastport.library/URPArgbDrawTextUTF8                                      \
+                                      utf8rastport.library/URPArgbDrawTextUTF8
+
+    NAME
+        URPArgbDrawTextUTF8 -- draw text into a 32-bit memory buffer (V7)
+
+    SYNOPSIS
+        URPArgbDrawTextUTF8(target, dc, pos, utf8, maxChars)
+                            A0      A1  A2   A3    D0
+
+        VOID URPArgbDrawTextUTF8(const struct URPImage *target,
+                                 struct URPDrawContext *dc,
+                                 struct URPTextPos *pos,
+                                 const char *utf8, ULONG maxChars);
+
+    FUNCTION
+        Same as URPDrawTextUTF8(), but blends the text straight into the
+        application's memory instead of a RastPort: no screen, bitmap or
+        CyberGraphX is involved.  Typical use: OpenGL ES textures.
+
+        Nothing is written outside the 0,0,width,height rectangle of
+        target, whatever the position and length of the text.
+
+        The target's alpha is updated and its colours are not
+        premultiplied, so text can also be drawn in a transparent image.
+
+        URP_PREF_ANTIALIAS selects blended or hard edged text.  Colour
+        glyphs are always fully blended.
+
+        The fonts and glyph cache of dc are shared with rastport drawing:
+        the same dc can be used for both.
+
+    INPUTS
+        target   -- image to draw to, see <libraries/utf8rastport.h>.
+                    Bytes are A,R,G,B, or R,G,B,A with URPIMF_RGBA, the
+                    layout of GL_RGBA/GL_UNSIGNED_BYTE textures.  Sides
+                    are 1..URPIM_MAX_SIZE; otherwise nothing is drawn.
+        dc       -- the draw context.
+        pos      -- pen position (y: baseline), updated like
+                    URPDrawTextUTF8() does.
+        utf8     -- the text.
+        maxChars -- maximum characters, or -1 for the whole string.
+
+    EXAMPLE
+        struct URPImage tex = { pixels, 256, 64, 0, URPIMF_RGBA };
+        struct URPTextPos pos = { 4, 40 };
+
+        URPDC_SetDrawColor(dc, 0xFFFFFFFF, 0);
+        URPArgbDrawTextUTF8(&tex, dc, &pos, "Hello", -1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 64, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+
+    NOTES
+        Set the colour with URPDC_SetDrawColor(), as 0xAARRGGBB, and not
+        with URPDC_SetDrawColorFromPen().  AA is the opacity of the whole
+        text, colour glyphs included: 0xFF is opaque, and with 0 (the
+        usual 0x00RRGGBB) nothing is drawn.
+
+    SEE ALSO
+        URPDrawTextUTF8, URPDC_SetDrawColor, URPDC_SetPreferenceFlags

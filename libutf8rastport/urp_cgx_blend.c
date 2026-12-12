@@ -1,7 +1,7 @@
 /*
  * urp_cgx_blend.c  –  CyberGraphX alpha-blend routines for libutf8rastport.
  *
- * Generates 26 static blend functions (2 source formats × 13 dest formats)
+ * Generates 39 static blend functions (3 source modes × 13 dest formats)
  * via a C preprocessor macro, then dispatches through the exported vtable
  * urp_blend_table[], indexed by the CyberGfx PIXFMT_* constant obtained from
  * LockBitMapTags().
@@ -29,9 +29,16 @@
  * Alpha blend formula (integer, >>8 approximation):
  *   out = (src * (a+1) + dst * (255-a)) >> 8
  *   Error vs exact /255: at most 1 LSB, invisible at any bit depth.
+ *
+ * Note that URP_CACHE_RGBA colours are premultiplied: the formula above
+ * multiplies them by alpha a second time, which darkens half-transparent
+ * edges. Kept as is in urp_blend_rgba_*, the look of every release so far;
+ * urp_blend_full_* (URP_PREF_FULL_ARGB_BLEND) does it right:
+ *   out = src + dst * (255-a) / 255
  */
 
 #include "urp_cgx_blend.h"
+#include "urp_blend_math.h"
 
 #include <exec/types.h>
 #include <graphics/layers.h>
@@ -163,11 +170,13 @@
 /* =========================================================================
  * Blend function generator macro
  *
- * Expands to two static functions per pixel format:
+ * Expands to three static functions per pixel format:
  *   urp_blend_gray_<NAME>  –  URP_CACHE_GRAY source (1-byte alpha per pixel)
  *                             foreground colour taken from dc->draw.argb
  *   urp_blend_rgba_<NAME>  –  URP_CACHE_RGBA source (R,G,B,A per pixel)
  *                             dc unused (colour comes from glyph data)
+ *   urp_blend_full_<NAME>  –  same source, exact blending: one mulu.w per
+ *                             component, none for opaque pixels
  *
  * Both receive (urp_blend_ctx *, URPDrawContext *); glyph geometry comes
  * from c->ge so nothing needs to be copied before each call.
@@ -227,11 +236,43 @@ static void urp_blend_rgba_##NAME(REG(a0, const struct urp_blend_ctx *c), \
             PUTRGB(dp, dr, dg, db); \
         } \
     } \
+} \
+\
+static void urp_blend_full_##NAME(REG(a0, const struct urp_blend_ctx *c), \
+                                  REG(a1, const struct URPDrawContext *dc)) \
+{ \
+    (void)dc; \
+    WORD gw = c->ge->width, gh = c->ge->rows; \
+    WORD x0 = (c->dx < c->cx1) ? (c->cx1 - c->dx) : 0; \
+    WORD y0 = (c->dy < c->cy1) ? (c->cy1 - c->dy) : 0; \
+    WORD x1 = (c->dx + gw > c->cx2) ? (c->cx2 - c->dx) : gw; \
+    WORD y1 = (c->dy + gh > c->cy2) ? (c->cy2 - c->dy) : gh; \
+    if (x1 <= x0 || y1 <= y0) return; \
+    for (WORD y = y0; y < y1; y++) { \
+        UBYTE *dp = c->base + (ULONG)((WORD)(c->dy + y)) * c->bpr \
+                            + (ULONG)((WORD)(c->dx + x0)) * (BPP); \
+        const UBYTE *sp = c->ge->pixels + (ULONG)y * (UWORD)c->ge->pitch \
+                                        + (ULONG)x0 * 4UL; \
+        for (WORD x = x0; x < x1; x++, sp += 4, dp += (BPP)) { \
+            UBYTE a = sp[3], dr, dg, db; \
+            if (!a) continue; \
+            if (a == 255) { \
+                PUTRGB(dp, sp[0], sp[1], sp[2]); \
+                continue; \
+            } \
+            GETRGB(dp, dr, dg, db); \
+            a = (UBYTE)(255 - a); \
+            dr = (UBYTE)URP_OVER_PREMUL(sp[0], dr, a); \
+            dg = (UBYTE)URP_OVER_PREMUL(sp[1], dg, a); \
+            db = (UBYTE)URP_OVER_PREMUL(sp[2], db, a); \
+            PUTRGB(dp, dr, dg, db); \
+        } \
+    } \
 }
 
 
 /* =========================================================================
- * Generate the 26 blend functions (2 × 13 formats)
+ * Generate the 39 blend functions (3 × 13 formats)
  * ========================================================================= */
 
 DEF_BLEND_FUNCS(RGB15,   2, GET_RGB15,   PUT_RGB15)
@@ -257,18 +298,18 @@ DEF_BLEND_FUNCS(RGBA32,  4, GET_RGBA32,  PUT_RGBA32)
  * ========================================================================= */
 
 const struct urp_blend_vtable urp_blend_table[14] = {
-    /* 0  PIXFMT_LUT8    */ { NULL,                    NULL                   },
-    /* 1  PIXFMT_RGB15   */ { urp_blend_gray_RGB15,    urp_blend_rgba_RGB15   },
-    /* 2  PIXFMT_BGR15   */ { urp_blend_gray_BGR15,    urp_blend_rgba_BGR15   },
-    /* 3  PIXFMT_RGB15PC */ { urp_blend_gray_RGB15PC,  urp_blend_rgba_RGB15PC },
-    /* 4  PIXFMT_BGR15PC */ { urp_blend_gray_BGR15PC,  urp_blend_rgba_BGR15PC },
-    /* 5  PIXFMT_RGB16   */ { urp_blend_gray_RGB16,    urp_blend_rgba_RGB16   },
-    /* 6  PIXFMT_BGR16   */ { urp_blend_gray_BGR16,    urp_blend_rgba_BGR16   },
-    /* 7  PIXFMT_RGB16PC */ { urp_blend_gray_RGB16PC,  urp_blend_rgba_RGB16PC },
-    /* 8  PIXFMT_BGR16PC */ { urp_blend_gray_BGR16PC,  urp_blend_rgba_BGR16PC },
-    /* 9  PIXFMT_RGB24   */ { urp_blend_gray_RGB24,    urp_blend_rgba_RGB24   },
-    /* 10 PIXFMT_BGR24   */ { urp_blend_gray_BGR24,    urp_blend_rgba_BGR24   },
-    /* 11 PIXFMT_ARGB32  */ { urp_blend_gray_ARGB32,   urp_blend_rgba_ARGB32  },
-    /* 12 PIXFMT_BGRA32  */ { urp_blend_gray_BGRA32,   urp_blend_rgba_BGRA32  },
-    /* 13 PIXFMT_RGBA32  */ { urp_blend_gray_RGBA32,   urp_blend_rgba_RGBA32  }
+    /* 0  PIXFMT_LUT8    */ { NULL,                    NULL,                   NULL                   },
+    /* 1  PIXFMT_RGB15   */ { urp_blend_gray_RGB15,    urp_blend_rgba_RGB15,   urp_blend_full_RGB15   },
+    /* 2  PIXFMT_BGR15   */ { urp_blend_gray_BGR15,    urp_blend_rgba_BGR15,   urp_blend_full_BGR15   },
+    /* 3  PIXFMT_RGB15PC */ { urp_blend_gray_RGB15PC,  urp_blend_rgba_RGB15PC, urp_blend_full_RGB15PC },
+    /* 4  PIXFMT_BGR15PC */ { urp_blend_gray_BGR15PC,  urp_blend_rgba_BGR15PC, urp_blend_full_BGR15PC },
+    /* 5  PIXFMT_RGB16   */ { urp_blend_gray_RGB16,    urp_blend_rgba_RGB16,   urp_blend_full_RGB16   },
+    /* 6  PIXFMT_BGR16   */ { urp_blend_gray_BGR16,    urp_blend_rgba_BGR16,   urp_blend_full_BGR16   },
+    /* 7  PIXFMT_RGB16PC */ { urp_blend_gray_RGB16PC,  urp_blend_rgba_RGB16PC, urp_blend_full_RGB16PC },
+    /* 8  PIXFMT_BGR16PC */ { urp_blend_gray_BGR16PC,  urp_blend_rgba_BGR16PC, urp_blend_full_BGR16PC },
+    /* 9  PIXFMT_RGB24   */ { urp_blend_gray_RGB24,    urp_blend_rgba_RGB24,   urp_blend_full_RGB24   },
+    /* 10 PIXFMT_BGR24   */ { urp_blend_gray_BGR24,    urp_blend_rgba_BGR24,   urp_blend_full_BGR24   },
+    /* 11 PIXFMT_ARGB32  */ { urp_blend_gray_ARGB32,   urp_blend_rgba_ARGB32,  urp_blend_full_ARGB32  },
+    /* 12 PIXFMT_BGRA32  */ { urp_blend_gray_BGRA32,   urp_blend_rgba_BGRA32,  urp_blend_full_BGRA32  },
+    /* 13 PIXFMT_RGBA32  */ { urp_blend_gray_RGBA32,   urp_blend_rgba_RGBA32,  urp_blend_full_RGBA32  }
 };

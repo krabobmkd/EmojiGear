@@ -1,4 +1,4 @@
-==id $VER: utf8rastport_lib.sfd 1.0 (06.05.2026)
+==id $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
 * "utf8rastport.library"
 ==base _URPBase
 ==basetype struct Library *
@@ -71,12 +71,7 @@ VOID URPDC_UpdateColorMap( struct URPDrawContext *dc,
 	struct Screen *screen ) (a0,a1)
 ULONG URPDC_RemapRGB24ToPen8( struct URPDrawContext *dc,
 	CONST UBYTE *srcRGB, UBYTE *dstPen, ULONG pixelCount ) (a0,a1,a2,d0)
-*
-*------ Image decoding (V7) ------
-*
-UBYTE *URP_DecodePNG( CONST UBYTE *data, ULONG len,
-	ULONG *width, ULONG *height ) (a0,d0,a1,a2)
-VOID URP_FreePixels( UBYTE *pixels ) (a0)
+==version 7
 *
 *------ Image glyph sets (V7) ------
 *
@@ -84,7 +79,12 @@ struct URPGlyphSet *URPGS_Create() ()
 VOID URPGS_Retain( struct URPGlyphSet *gs ) (a0)
 VOID URPGS_Release( struct URPGlyphSet *gs ) (a0)
 BOOL URPGS_SetGlyph( struct URPGlyphSet *gs, ULONG codepoint,
-	CONST UBYTE *rgba, ULONG width, ULONG height,
-	ULONG flags ) (a0,d0,a1,d1,d2,d3)
+	CONST struct URPImage *image ) (a0,d0,a1)
 VOID URPGS_RemoveGlyph( struct URPGlyphSet *gs, ULONG codepoint ) (a0,d0)
+*
+*------ Drawing to a 32-bit buffer (V7) ------
+*
+VOID URPArgbDrawTextUTF8( CONST struct URPImage *target,
+	struct URPDrawContext *dc, struct URPTextPos *pos,
+	CONST STRPTR utf8, ULONG maxChars ) (a0,a1,a2,a3,d0)
 ==end
