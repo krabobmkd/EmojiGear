@@ -230,6 +230,7 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
     Object *tabSpacesLabel;
     Object *visualizeTabsLabel;
     Object *tabsAreSpacesLabel;
+    Object *emojiSearchEnglishLabel;
 
     // Object *useOneColorBgLabel;
     // Object *bgImageLabel;
@@ -392,6 +393,34 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                             TAG_END);
     if (!psv->editorLayout) return FALSE;
 
+    /* --- Emoji search group --- */
+    psv->emojiSearchEnglishCheck = NewObject(CHECKBOX_GetClass(), NULL,
+                                   GA_ID,        GAD_SETTINGS_EMOJISEARCH_ENGLISH,
+                                   GA_RelVerify, TRUE,
+                                   GA_Selected,  (ULONG)app->appSettings.emojiSearchEnglish,
+                                   GA_TabCycle,  TRUE,
+                                   TAG_END);
+    if (!psv->emojiSearchEnglishCheck) return FALSE;
+
+    emojiSearchEnglishLabel = NewObject(LABEL_GetClass(), NULL,
+                              LABEL_Text, (ULONG)LOC(MSG_SETTINGS_EMOJISEARCH_ENGLISH),
+                              TAG_END);
+
+    psv->emojiSearchLayout = NewObject(LAYOUT_GetClass(), NULL,
+                            LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
+                            LAYOUT_BevelStyle,  BVS_GROUP,
+                            LAYOUT_Label,       (ULONG)LOC(MSG_SETTINGS_EMOJISEARCH),
+                            LAYOUT_BackFill,    NULL,
+                            LAYOUT_SpaceOuter,  TRUE,
+                            LAYOUT_SpaceInner,  TRUE,
+
+                            LAYOUT_AddChild,      (ULONG)psv->emojiSearchEnglishCheck,
+                            CHILD_WeightedHeight, 0,
+                            CHILD_Label,          (ULONG)emojiSearchEnglishLabel,
+
+                            TAG_END);
+    if (!psv->emojiSearchLayout) return FALSE;
+
     /* --- UI Background group --- */
     // psv->bgLayout = NewObject(LAYOUT_GetClass(), NULL,
     //                     LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
@@ -431,10 +460,16 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                           LAYOUT_AddChild,      (ULONG)psv->editorLayout,
                           CHILD_WeightedHeight, 0,
 
+                          LAYOUT_AddChild,      (ULONG)psv->emojiSearchLayout,
+                          CHILD_WeightedHeight, 0,
+
                           TAG_END);
     if (!psv->mainLayout) {
         DisposeObject(psv->editorLayout);
         psv->editorLayout      = NULL;
+        DisposeObject(psv->emojiSearchLayout);
+        psv->emojiSearchLayout = NULL;
+        psv->emojiSearchEnglishCheck = NULL;
         psv->bgColorPalette    = NULL;
         psv->bgColorGetColor   = NULL;
         psv->penColorPalette   = NULL;
@@ -587,6 +622,11 @@ BOOL EgSettingsView_HandleInput(EgSettingsView *psv)
                     app->appSettings.tabsAreSpaces = checked ? TRUE : FALSE;
                     SetGdAttrs(app->textEditorObj, UTED_TabsAreSpaces,
                                (ULONG)app->appSettings.tabsAreSpaces, TAG_END);
+                } else if (gadId == GAD_SETTINGS_EMOJISEARCH_ENGLISH) {
+                    ULONG checked = 0;
+                    GetAttr(GA_Selected, psv->emojiSearchEnglishCheck, &checked);
+                    app->appSettings.emojiSearchEnglish = checked ? TRUE : FALSE;
+                    EgEmojiSearch_LanguagesChanged(&app->emojiSearch);
                 }
                 break;
             }
@@ -628,5 +668,7 @@ void EgSettingsView_Dispose(EgSettingsView *psv)
         psv->tabSpacesInteger   = NULL;
         psv->visualizeTabsCheck = NULL;
         psv->tabsAreSpacesCheck = NULL;
+        psv->emojiSearchLayout       = NULL;
+        psv->emojiSearchEnglishCheck = NULL;
     }
 }

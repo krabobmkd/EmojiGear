@@ -33,6 +33,7 @@ static char *StrDup(const char *s)
 #define TT_VISUALIZETABS   "VISUALIZETABS"   /* "1" or "0", default 0              */
 #define TT_TABSARESPACES   "TABSARESPACES"   /* "1" or "0", default 0              */
 #define TT_DISPLAYUNICODEINFO "DISPLAYUNICODEINFO" /* "1" or "0", default 0        */
+#define TT_EMOJISEARCHENGLISH "EMOJISEARCHENGLISH" /* "1" or "0", default 1      */
 #define TT_WORDWRAP        "WORDWRAP"        /* "1" or "0", default 1              */
 #define TT_MONOSPACE       "FORCEMONOSPACE"  /* "1" or "0", default 0              */
 #define TT_APPLYANSI       "APPLYANSI"       /* "1" or "0", default 0              */
@@ -125,6 +126,10 @@ void AppSettings_Load(AppSettings *as)
     as->displayUnicodeInfo = FALSE;
     val = ToolTypePrefs_Get(TT_DISPLAYUNICODEINFO);
     if (val && val[0] == '1') as->displayUnicodeInfo = TRUE;
+
+    as->emojiSearchEnglish = TRUE;
+    val = ToolTypePrefs_Get(TT_EMOJISEARCHENGLISH);
+    if (val && val[0] == '0') as->emojiSearchEnglish = FALSE;
 
  //   val = ToolTypePrefs_Get(TT_PALETTE);
 
@@ -306,6 +311,7 @@ void AppSettings_Save(AppSettings *as)
     ToolTypePrefs_Set(TT_VISUALIZETABS, as->visualizeTabs ? "1" : "0");
     ToolTypePrefs_Set(TT_TABSARESPACES, as->tabsAreSpaces ? "1" : "0");
     ToolTypePrefs_Set(TT_DISPLAYUNICODEINFO, as->displayUnicodeInfo ? "1" : "0");
+    ToolTypePrefs_Set(TT_EMOJISEARCHENGLISH, as->emojiSearchEnglish ? "1" : "0");
 
     /* Save font rendering settings */
     ToolTypePrefs_Set(TT_WORDWRAP,     as->wordWrap     ? "1" : "0");

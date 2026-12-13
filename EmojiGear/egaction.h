@@ -53,6 +53,7 @@ enum {
     ACTION_EDIT_REDO,
 
     ACTION_EDIT_OPEN_EMOJIBOX,
+    ACTION_EDIT_EMOJISEARCH,
 
     ACTION_FIND_WINDOW,
     ACTION_FIND_NEXT,
@@ -142,6 +143,8 @@ BOOL Action_EditPasteLatin2(struct App *ctx);
 BOOL Action_EditUndo(struct App *ctx);
 BOOL Action_EditRedo(struct App *ctx);
 BOOL Action_EditOpenEmojiBox(struct App *ctx);
+/* gives the keyboard to the search field of the status bar */
+BOOL Action_EditEmojiSearch(struct App *ctx);
 
 /* this one just open the search window, real Find operation is Action_NavFindNext() */
 BOOL Action_NavFindOpen(struct App *ctx);

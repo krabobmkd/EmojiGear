@@ -10,6 +10,7 @@
 #include "boopsimessage.h"
 #include "bdbprintf.h"
 #include "compilers.h"
+#include "egstatusbar.h"
 
 #include <string.h>
 
@@ -112,6 +113,10 @@ static ULONG delayedAttribs[] = {
     UTED_ScrollLeft,
     UTED_ScrollTop,
     UTED_InternalRawKey_Code,
+
+    /* from the status bar gadget */
+    ESBN_Pressed,
+    ESBN_Clicked,
 
 
 };

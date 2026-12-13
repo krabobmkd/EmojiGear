@@ -10,6 +10,8 @@
 ;
 ; Optional (user selects):
 ;   - EmojiGear             (requires AmigaOS 3.9 or 3.2)
+;     with emoji name indexes -> LOCALE:EmojiNames/
+;     (or <dest>/locale/EmojiNames/ if there is no LOCALE:)
 ;   - MUImojiGear           (AmigaOS 3.0-3.9 compatible, requires MUI 3.8+)
 ;   - example text files    -> <dest>/examples_text/
 ;   - SDK
@@ -301,6 +303,22 @@
         (copyfiles
             (source "bin/EmojiGear")
             (dest #dest)
+        )
+
+        ; Emoji names, for the emoji search field
+        (if (= (getassign "LOCALE" "a") "")
+            (
+                (makedir (tackon #dest "locale"))
+                (set #names-dest (tackon #dest "locale/EmojiNames"))
+            )
+            (set #names-dest "LOCALE:EmojiNames")
+        )
+        (working (cat "Copying emoji names to " #names-dest " ..."))
+        (makedir #names-dest)
+        (copyfiles
+            (source "locale/EmojiNames")
+            (dest #names-dest)
+            (all)
         )
     )
 )

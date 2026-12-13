@@ -130,6 +130,9 @@ struct Library *IntegerBase  = NULL;
 struct Library *ClickTabBase = NULL;
 struct Library *ChooserBase  = NULL;
 struct Library *PenMapBase   = NULL;
+/* "= NULL" is needed: without it, the linker takes BevelBase from libstubs,
+ * which opens the wrong "gadgets/bevel.gadget" at startup */
+struct Library *BevelBase    = NULL;
 struct Library *KeymapBase   = NULL;
 struct Library *StringBase   = NULL;
 /* Our beloved gadgets bases */
@@ -188,6 +191,7 @@ static LibraryEntry libraryTable[] = {
     {"gadgets/kclicktab.gadget",6, &ClickTabBase},
     {"gadgets/chooser.gadget", 44, &ChooserBase},
     {"images/penmap.image",    44, &PenMapBase},
+    {"images/bevel.image",     42, &BevelBase},
     /* ... and the one that are starred in this app */
     {"gadgets/unitexteditor.gadget",6, &UniTextEditorBase},
     {"gadgets/unibutton.gadget", 6, &UniButtonBase},
@@ -300,7 +304,11 @@ void UpdateButtonFontsFromSettings(void)
     EgEmojiSearch_UpdateFonts(&app->emojiSearch, app->statusBarLayout,
                               btnPointSize, btnFlags);
      if(CurrentMainWindow)
+     {
         RefreshGList(app->statusBarEmojiBtn, CurrentMainWindow, NULL, 1);
+        /* the found emojis use the same fonts */
+        RefreshGList((struct Gadget *)app->statusBar, CurrentMainWindow, NULL, 1);
+     }
     /* if emojibox open refresh */
     if(app->emojiBoxWindow.window && app->emojiBoxWindow.gridGadget)
     {
@@ -490,15 +498,6 @@ int main(int argc, char **argv)
 
     UpdateEditorFontsFromSettings();
 
-    /* Create status bar */
-    app->statusBarLabel = (Object *)NewObject(BUTTON_GetClass(), NULL,
-        GA_ReadOnly, TRUE,
-        BUTTON_BevelStyle, BVS_NONE,
-        BUTTON_Transparent, TRUE,
-        BUTTON_Justification, BCJ_LEFT,
-        GA_Text, (ULONG)LOC(MSG_STATUS_READY),
-        TAG_END);
-
     /* Emoji button at the right of the status bar.
      * Gets its own URPDrawContext (independent from the editor's).
      * Fonts are loaded in GenericOpenWindow once the screen is known. */
@@ -516,10 +515,26 @@ int main(int argc, char **argv)
         GA_Text,         (ULONG)"\xF0\x9F\x98\x8A", // smiley
         TAG_END);
 
+    /* Status text and found emojis. Shares the fonts of the emoji button. */
+    {
+        struct URPDrawContext *dc = NULL;
+
+        if (app->statusBarEmojiBtn)
+            GetAttr(UBT_URPDrawContext, app->statusBarEmojiBtn, (ULONG *)&dc);
+        if (EgStatusBar_GetClass())
+            app->statusBar = (Object *)NewObject(EgStatusBar_GetClass(), NULL,
+                GA_ID,              (ULONG)ID_STATUSBAR,
+                ICA_TARGET,         (ULONG)TargetInstance,
+                ESB_URPDrawContext, (ULONG)dc,
+                ESB_Text,           (ULONG)LOC(MSG_STATUS_READY),
+                TAG_END);
+        if (!app->statusBar) cleanexit("Can't create status bar gadget");
+    }
+
     app->statusBarLayout = (Object *)NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
         LAYOUT_BevelStyle, BVS_SBAR_VERT,
-        LAYOUT_AddChild, (ULONG)app->statusBarLabel,
+        LAYOUT_AddChild, (ULONG)app->statusBar,
         TAG_END);
 
     /* Emoji search editor. Its width is set with its fonts. */
@@ -585,7 +600,7 @@ int main(int argc, char **argv)
     {
         /* Main vertical layout: tab bar | text editor | status bar */
         app->mainvlayout = (Object *)NewObject(LAYOUT_GetClass(), NULL,
-            LAYOUT_DeferLayout,   TRUE,
+            //bad ? LAYOUT_DeferLayout,   TRUE,
             LAYOUT_SpaceOuter,    FALSE,
             LAYOUT_BottomSpacing, 0,
             LAYOUT_TopSpacing,    0,
@@ -787,9 +802,12 @@ int main(int argc, char **argv)
             /* exit app at any moment from Ctrl-C signal, atexit() magic does anything needed. */
             if(currentSignals & SIGBREAKF_CTRL_C) exit(0);
 
-            /* Flush any deferred emoji-grid render (wrong-process guard in GM_RENDER). */
+            /* Flush any deferred emoji-grid or status bar render (wrong-process guard in GM_RENDER). */
             if (currentSignals & SIGBREAKF_CTRL_F)
+            {
                 EmojiBoxWindow_FlushPendingRender(&app->emojiBoxWindow);
+                EgStatusBar_FlushPendingRender(app->statusBar, CurrentMainWindow);
+            }
 
             /* Handle settings window input when its signal fires */
             if (currentSignals & settingsSig) {
@@ -885,6 +903,13 @@ int main(int argc, char **argv)
                             app->tabCount > 1)
                         {
                             EgTabs_SwitchTo((app->tabCurrentIndex + 1) % app->tabCount);
+                        }
+                        else
+                        /* Ctrl+E: the keymap gives the control character 5 */
+                        if (key == 0x05 && (qualifiers & IEQUALIFIER_CONTROL))
+                        {
+                            if (!(qualifiers & IEQUALIFIER_REPEAT))
+                                Action_EditEmojiSearch(app);
                         }
                         else
                         if(key == 0x2d && (qualifiers & IEQUALIFIER_CONTROL)!=0 &&
@@ -1075,6 +1100,10 @@ int main(int argc, char **argv)
 
                         case ID_EMOJISEARCH_EDITOR:
                             EgEmojiSearch_HandleBoopsiMessages(&app->emojiSearch, msg);
+                            break;
+
+                        case ID_STATUSBAR:
+                            EgEmojiSearch_HandleStatusBarMessages(&app->emojiSearch, msg);
                             break;
 
                         /*redirect messages for emoji box's "Unicode Hex:" field */
@@ -1286,6 +1315,7 @@ void exitclose(void)
         EgFontsView_Dispose(&app->fontsView);
         EgSearchBox_Dispose(&app->searchBox);
         EmojiBoxWindow_Dispose(&app->emojiBoxWindow);
+        EgEmojiSearch_Close(&app->emojiSearch);
 
         if(app->aboutRequester)
         {
@@ -1310,6 +1340,7 @@ void exitclose(void)
 
 
         /* Free BOOPSI classes (instances disposed by window cascade above) */
+        EgStatusBar_FreeClass();
     #ifdef USE_STATIC_UNIBUTTON
         UniButton_Exit();
     #endif
@@ -1418,13 +1449,13 @@ void UpdateStatusBar()
     char buf[128];
     ULONG curLine = 0, curCol = 0, curChar = 0, lineCount = 0;
 
-    if (!app->textEditorObj || !app->statusBarLabel) return;
+    if (!app->textEditorObj || !app->statusBar) return;
 
     /* A transient message (see SetTransientStatusBarMessage()) takes over
      * the whole status bar until WMHI_INTUITICK counts it down to zero,
      * overriding the normal cursor/line info shown below. */
     if (app->statusMsgTicksRemaining > 0) {
-        SetGdAttrs(app->statusBarLabel, GA_Text, &app->statusMessage[0], TAG_END);
+        SetGdAttrs(app->statusBar, ESB_Text, &app->statusMessage[0], TAG_END);
         SyncVScroller();
         SyncHScroller();
         return;
@@ -1444,7 +1475,7 @@ void UpdateStatusBar()
     }
 
 
-    SetGdAttrs(app->statusBarLabel, GA_Text, &buf[0],TAG_END);
+    SetGdAttrs(app->statusBar, ESB_Text, &buf[0],TAG_END);
 
     SyncVScroller();
     SyncHScroller();
@@ -1457,13 +1488,13 @@ void UpdateStatusBar()
 
 void SetTransientStatusBarMessage(const char *msg)
 {
-    if (!app || !app->statusBarLabel || !msg) return;
+    if (!app || !app->statusBar || !msg) return;
 
     strncpy(app->statusMessage, msg, sizeof(app->statusMessage) - 1);
     app->statusMessage[sizeof(app->statusMessage) - 1] = '\0';
     app->statusMsgTicksRemaining = STATUSMSG_TICKS;
 
-    SetGdAttrs(app->statusBarLabel, GA_Text, &app->statusMessage[0], TAG_END);
+    SetGdAttrs(app->statusBar, ESB_Text, &app->statusMessage[0], TAG_END);
 }
 
 void OpenSearchBox()

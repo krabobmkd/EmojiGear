@@ -61,6 +61,7 @@ static EgAction s_actions[ACTION_COUNT] = {
     /* ACTION_EDIT_REDO         */ { Action_EditRedo,        MSG_EDIT_REDO,         NULL },
 
     /* ACTION_EDIT_OPEN_EMOJIBOX         */ { Action_EditOpenEmojiBox,        MSG_EDIT_EMOJIBOX,         NULL },
+    /* ACTION_EDIT_EMOJISEARCH           */ { Action_EditEmojiSearch,         MSG_EDIT_EMOJISEARCH,      NULL },
 
 
     /* ACTION_FIND_WINDOW   */ { Action_NavFindOpen,  MSG_NAV_FIND,         NULL },
@@ -1650,6 +1651,13 @@ BOOL Action_EditOpenEmojiBox(struct App *ctx)
 
 
     OpenEmojiBoxWindow();
+    return TRUE;
+}
+
+BOOL Action_EditEmojiSearch(struct App *ctx)
+{
+    if (!ctx) return FALSE;
+    EgEmojiSearch_Activate(&ctx->emojiSearch);
     return TRUE;
 }
 

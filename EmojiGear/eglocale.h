@@ -150,6 +150,16 @@ enum {
     MSG_FILE_EXTERNAL_CHANGE_BODY,    /* RawDoFmt style: %s for the file path */
     MSG_FILE_EXTERNAL_CHANGE_GADGETS,
 
+    /* From here, not in the order of the UI: new messages are added at the end,
+     * to keep the numbers of the others in the existing catalogs. */
+
+    /* Settings window: "Emoji search" group */
+    MSG_SETTINGS_EMOJISEARCH,
+    MSG_SETTINGS_EMOJISEARCH_ENGLISH,
+
+    /* Menu: Edit */
+    MSG_EDIT_EMOJISEARCH,
+
     /* Must be last */
     MSG_COUNT
 };

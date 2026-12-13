@@ -13,66 +13,47 @@ most likely emojis, insert one in the main text.
   or a click elsewhere give the keyboard back to the main editor; menus,
   F keys and the emoji box always act on the main editor.
 
-Nothing of this was committed when these notes were written (2026-12-13).
+- Search while typing, in `egemojisearch.c`: results are in
+  `app->emojiSearch.matches[]`, best first, `matchCount` of them. Return inserts
+  the first one and clears the field; with no result, the text stays. Compiles,
+  **not tested on the Amiga yet** (2026-12-13).
+- The index is loaded once, at the first search: `EmojiNames/<lang>.emojidx` in
+  `PROGDIR:locale/`, then `LOCALE:`. The language is the first one of the Locale
+  preferences that has an index, else English. With the setting "Also search
+  English" (default on) and another language, the English index is loaded too and
+  the results are mixed: F1 E1 F2 E2..., without doubles. If nothing loads, the field
+  finds nothing and doesn't retry.
+- Packaging: `make_installer_pkg.sh`, `Installer/Install` (to `LOCALE:`, or
+  `<dest>/locale/` if there is no `LOCALE:`) and `EmojiGear.guide`.
+- `EmojiGear/egstatusbar.c/.h`: one private gadget for the status text and the
+  found emojis (0 to 8, best one at the right), so the layout never changes. The
+  text stops where the emojis begin. Compiles, **not tested on the Amiga yet**
+  (2026-12-13). Rules to keep:
+  - Only the main task draws. GM_RENDER from another task sets a flag and
+    signals CTRL_F, then `EgStatusBar_FlushPendingRender()` draws.
+  - Input methods only send `ESBN_Pressed` / `ESBN_Clicked`. The main loop
+    answers with `ESB_Pressed` (redraw) or inserts the emoji.
+  - A click sends the codepoint, not the index: the results may have changed
+    since. `GM_DOMAIN` must not depend on the text or the emojis.
 
-## Next 1: search when typing (no new gadget needed to try it)
+## Next: test on the Amiga, OS3.2 and OS3.9
 
-- `EmojiGear/CMakeLists.txt`: `add_subdirectory(../EmojiNames ...)` and link
-  `emojinames`. Its CMakeLists also builds `testemojinames`, a shell tool: run
-  it first on the Amiga to check loading and speed.
-- Load on first use, once, and keep it: `EmojiNames_Load()`. Free it in
-  `exitclose()`. File name from the locale language, else `en.emojidx`. Where the
-  files go is to decide (`PROGDIR:` something). If it can't load, remember it and
-  don't retry at each key: the field just shows nothing.
-- In `EgEmojiSearch_HandleBoopsiMessages()`, **after** the `RefreshGList()`:
-  typed keys are only applied to the text when the gadget is drawn.
-- Read the text as `EgSearchBox_GetUTF8SearchString()` does: set
-  `UTED_LineTextToGet` to 0, then get `UTED_LineUTF8TextBuffer`. Don't keep the
-  pointer. Search only if the text changed: cursor moves send messages too.
+- Copy `index/*.emojidx` to `LOCALE:EmojiNames/` or `PROGDIR:locale/EmojiNames/`.
+- `testemojinames LOCALE:EmojiNames/en.emojidx hear`: loading and speed.
+- In EmojiGear: type `hear` in the field: the emojis appear over the status
+  text. Return inserts the one at the right.
+- Click an emoji: it is inserted, the typed word and the emojis stay (only
+  Return clears them). Press one, move out, release: nothing must be inserted.
+- With a background pattern in the ReAction preferences: the pattern must stay
+  behind the status text and up to the emojis, also while typing.
+- Ctrl+E and the menu Edit > Emoji Search: the field gets the keyboard, also
+  right after Escape, and Escape/Return give it back.
+- With a French Locale: `chat` then `hear` must both find emojis; then uncheck
+  "Also search English" in the settings, also while emojis are shown.
+- Resize the window (also very small), iconify and back, change the fonts while
+  emojis are shown.
 
-```c
-EmojiNameMatch m[8];
-int n = 0;
-if (letters >= EMOJINAMES_MIN_LETTERS)   /* letters, not bytes: accents */
-    n = EmojiNames_Search(index, text, strlen(text), m, 8);
-/* m[i].codepoint: to UTF-8, then add U+FE0F if m[i].needsFE0F
- * EmojiNames_GetName(index, m[i].codepoint): its name, or NULL */
-```
-
-  Words only: a space, a digit or any non-latin letter gives 0 result.
-- Return (`UTEDN_EnterPressed`): insert the first emoji in `app->textEditorObj`
-  with `UTED_InsertText`, clear the field (`UTED_Text`, ""). The gadget already
-  gives the keyboard back by itself.
-
-## Next 2: a gadget to show and click the results
-
-A small private BOOPSI class in EmojiGear: one row of up to 8 emojis.
-
-- Model: `EmojiGrid` in `EmojiGear/emojibox.c`, without headers and with 1 row.
-  Same click logic: GM_GOACTIVE finds the cell, button release returns
-  `GMR_NOREUSE | GMR_VERIFY`, the window gets WMHI_GADGETUP, then GetAttr of the
-  clicked index.
-- Attributes: the results [IS] (copied in the instance: the search array is
-  temporary), clicked index [G]. Free ID: 1349.
-- Draw only from our own task: like EmojiGrid, if `FindTask(NULL) != myTask`,
-  set a flag and signal SIGBREAKF_CTRL_F, then refresh from the main loop.
-  Don't reuse EmojiGrid's flag, it is for the other window.
-- Bind the screen with `URPDC_SetDrawScreen()` before asking for font metrics.
-- Keep its width and height constant, so that the layout never changes while
-  typing. Ignore clicks on empty cells and releases out of the gadget
-  (EmojiGrid accepts those).
-- A click on an emoji does the same as Return, with that emoji. Clicking takes
-  the focus from the field, so typing then goes to the main editor, as wanted.
-- Optional: show `EmojiNames_GetName()` of the first emoji in the status message.
-
-**To decide:** where it goes. Proposed: in the status bar, in place of the status
-message while there are results. Other idea: a popup above the field (bigger
-emojis and names, but one more window to manage and keep from taking the focus).
-
-## Next 3: packaging
-
-- `make_installer_pkg.sh` and `Installer/Install`: add `index/*.emojidx` and
-  `LICENSE-UNICODE.txt`. Say it in `EmojiGear.guide`.
+Optional: show `EmojiNames_GetName()` of the first emoji in the status message.
 
 ## Later
 

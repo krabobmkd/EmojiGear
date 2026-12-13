@@ -48,7 +48,7 @@ struct App {
 
     /* Status bar */
     Object *statusBarLayout;
-    Object *statusBarLabel;
+    Object *statusBar;          /* text and found emojis, see egstatusbar.h */
     Object *statusBarEmojiBtn;  /* UniButton with smiley emoji at right of status bar */
     EgEmojiSearch emojiSearch;  /* one-line editor, left of the emoji button */
 

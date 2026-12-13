@@ -37,6 +37,9 @@ typedef struct EgSettingsView
     Object         *visualizeTabsCheck;  /* checkbox: draw tab markers          */
     Object         *tabsAreSpacesCheck;  /* checkbox: Tab key inserts spaces    */
 
+    Object         *emojiSearchLayout;   /* "Emoji search" group                */
+    Object         *emojiSearchEnglishCheck; /* checkbox: also search English   */
+
 } EgSettingsView;
 
 /* Gadget IDs for this window */
@@ -52,6 +55,7 @@ typedef struct EgSettingsView
 #define GAD_SETTINGS_TABSARESPACES  109
 #define GAD_SETTINGS_EDITORBGCOLOR_PALETTE  110  /* palette.gadget: background color */
 #define GAD_SETTINGS_EDITORPENCOLOR_PALETTE 111  /* palette.gadget: pen/text color   */
+#define GAD_SETTINGS_EMOJISEARCH_ENGLISH    112
 
 /*
  * Initialize the Settings window.

@@ -32,6 +32,9 @@
 /* Status bar one-line emoji search editor */
 #define ID_EMOJISEARCH_EDITOR   1348
 
+/* Status text and found emojis */
+#define ID_STATUSBAR            1349
+
 /* Emoji table window */
 #define GID_EMOJIBOX_CHOOSER         1360
 #define GID_EMOJIBOX_GRID            1361

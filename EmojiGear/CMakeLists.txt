@@ -37,6 +37,7 @@ set(EMOJIGEAR_SOURCES
     egappwindow.c
     egkeys.c
     egemojisearch.c
+    egstatusbar.c
 #    egtabs_safe.c
 #    egtabs_fallbackclass.c
 )
@@ -58,6 +59,9 @@ add_subdirectory(../UniTextEditorGadget ${CMAKE_CURRENT_BINARY_DIR}/UniTextEdito
 add_subdirectory(../UniButtonGadget    ${CMAKE_CURRENT_BINARY_DIR}/UniButtonGadget)
 add_subdirectory(../KClickTabGadget    ${CMAKE_CURRENT_BINARY_DIR}/KClickTabGadget)
 
+# emoji search by name, for egemojisearch.c
+add_subdirectory(../EmojiNames         ${CMAKE_CURRENT_BINARY_DIR}/EmojiNames)
+
 add_subdirectory(../sdk/examples   ${CMAKE_CURRENT_BINARY_DIR}/examples)
 add_subdirectory(../MUImojiGear    ${CMAKE_CURRENT_BINARY_DIR}/MUImojiGear)
 
@@ -75,6 +79,8 @@ install(TARGETS EmojiGear ARCHIVE DESTINATION bin)
 target_compile_options(EmojiGear PRIVATE
     ${AMIGA_COMPILER_OPTIONS}
 )
+
+target_link_libraries(EmojiGear PRIVATE emojinames)
 
 # unitexteditor and unibutton bring utf8rastport transitively, or not is shared
 if(NOT UNITEXTEDITOR_SHARED)

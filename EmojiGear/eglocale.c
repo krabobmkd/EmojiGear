@@ -229,6 +229,14 @@ static const char *defaultStrings[MSG_COUNT] = {
     /* MSG_FILE_EXTERNAL_CHANGE_GADGETS */
     "Reload|Cancel",
 
+    /* MSG_SETTINGS_EMOJISEARCH */
+    "Emoji search",
+    /* MSG_SETTINGS_EMOJISEARCH_ENGLISH */
+    "Also search English",
+
+    /* MSG_EDIT_EMOJISEARCH */
+    "Emoji Search",
+
 };
 
 /* LocaleBase declared in main.c */

@@ -142,6 +142,24 @@ A status bar at the bottom of the window shows:
   @{b}*@{ub}  The current line and column number.
   @{b}*@{ub}  The file path of the active document.
 
+@{u}Emoji Search@{uu}
+
+The small field at the right of the status bar finds emojis by name.
+Click it or press Ctrl+E, type at least 3 letters of a word (for
+example "hear"), and
+press Return: the most likely emoji is inserted in your text.  Up to 8
+emojis are shown at the left of the field, the most likely one at the
+right: click any of them to insert it.  They stay there until you
+change the word, so you can insert several.  Escape, or a click in the
+text, leaves the field.
+
+Names exist in English, French, German, Italian, Polish and Spanish.
+The first of your preferred languages (Locale preferences) is used,
+or else English.  If it isn't English, English names are found too:
+see "Also search English" in the Settings window.  The files are
+<language>.emojidx, searched in
+PROGDIR:locale/EmojiNames/ and then in LOCALE:EmojiNames/.
+
 
 @{" Back to Contents " LINK MAIN}
 @ENDNODE
@@ -271,6 +289,9 @@ document occupies a tab in the tab bar near the top of the window.
     Opens the Emoji Box window for point-and-click emoji insertion.
     See @{" Emoji Box " LINK EMOJIBOX}.
 
+  @{b}Emoji Search@{ub}                      (Ctrl+E)
+    Activates the field of the status bar that finds emojis by name.
+
 @{u}Navigate@{uu}
 
   @{b}Find...@{ub}                           (Amiga-F)
@@ -344,6 +365,7 @@ document occupies a tab in the tab bar near the top of the window.
     Amiga-C       Copy (UTF-8)
     Amiga-V       Paste (UTF-8)
     Amiga-E       Open Emoji Box
+    Ctrl+E        Emoji Search field
 
   @{u}Navigation@{uu}
 
@@ -453,6 +475,13 @@ program's icon tooltypes when you close the window.
   @{b}Tab key does spaces@{ub}
     When checked, pressing Tab inserts spaces instead of a tab
     character.
+
+@{u}Emoji search@{uu}
+
+  @{b}Also search English@{ub}
+    When checked (the default) and your language is not English, the
+    emoji search field finds the names in both languages, and mixes
+    the results.
 
 @{u}Quick toggles (also in Settings menu)@{uu}
 
@@ -730,6 +759,7 @@ with @{b}Icons > Information...@{ub}.  Known tooltypes include:
   @{b}ANTIALIAS=YES/NO@{ub}       Antialiased rendering.
   @{b}TABSPACES=n@{ub}            Tab stop width in spaces.
   @{b}TABSARESPACES=YES/NO@{ub}   Tab key inserts spaces.
+  @{b}EMOJISEARCHENGLISH=1/0@{ub} Also search emojis in English.
   @{b}VIZTABS=YES/NO@{ub}         Visualize tab characters.
   @{b}APPLYANSI=YES/NO@{ub}       ANSI escape rendering.
   @{b}RECENTFILE0=path@{ub}       Most recently opened file.

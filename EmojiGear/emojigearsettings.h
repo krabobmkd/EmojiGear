@@ -27,6 +27,8 @@ typedef struct AppSettings {
     int   tabsAreSpaces;   /* TRUE = Tab key inserts spaces instead of \t; default FALSE */
     int   displayUnicodeInfo; /* TRUE = show U+codepoint and Unicode set in status bar; default FALSE */
 
+    int   emojiSearchEnglish; /* TRUE = search emojis in English too, when the user's language is another one; default TRUE */
+
     int currentFontSizeIndex; /* index into font size table {8,12,16,20,24,28} */
 
     /* Font rendering settings */

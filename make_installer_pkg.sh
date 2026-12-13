@@ -52,6 +52,8 @@ check_file "$SRC/EmojiGearL.info"
 check_file "$SRC/EmojiGearH.info"
 check_file "$SCRIPT_DIR/LICENSE"
 check_file "$SCRIPT_DIR/EmojiGear.guide"
+check_file "$SCRIPT_DIR/EmojiNames/index/en.emojidx"
+check_file "$SCRIPT_DIR/EmojiNames/LICENSE-UNICODE.txt"
 check_file "$INSTALLER_SRC/Install"
 check_file "$INSTALLER_SRC/Install.info"
 check_file "$INSTALLER_SRC/EmojiGear.guide.info"
@@ -112,6 +114,15 @@ echo "Copying fonts..."
 for ttf in "$FONTS_SRC"/*.ttf "$FONTS_SRC"/*.otf; do
     [ -f "$ttf" ] && cp "$ttf" "$PKG/Fonts/"
 done
+
+# ---------------------------------------------------------------------------
+# Emoji name indexes, one per language (go to LOCALE:EmojiNames, or to
+# <dest>/locale/EmojiNames if there is no LOCALE:)
+# ---------------------------------------------------------------------------
+echo "Copying emoji name indexes..."
+mkdir -p "$PKG/locale/EmojiNames"
+cp "$SCRIPT_DIR/EmojiNames/index"/*.emojidx      "$PKG/locale/EmojiNames/"
+cp "$SCRIPT_DIR/EmojiNames/LICENSE-UNICODE.txt" "$PKG/locale/EmojiNames/"
 
 # ---------------------------------------------------------------------------
 # Example text files (skip Amiga-FS metadata *.uaem sidecar files)

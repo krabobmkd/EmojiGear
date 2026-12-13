@@ -105,6 +105,8 @@ static void buildMenuTemplate(const AppSettings *as)
     ADD(NM_ITEM,  NULL, "Y", 0, 0, ACTION_UD(ACTION_EDIT_REDO));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "E", 0, 0, ACTION_UD(ACTION_EDIT_OPEN_EMOJIBOX));
+    /* only a text: the key is managed in the main loop, at WMHI_VANILLAKEY */
+    ADD(NM_ITEM,  NULL, "Ctrl+E", NM_COMMANDSTRING, 0, ACTION_UD(ACTION_EDIT_EMOJISEARCH));
 
     /* - - - Navigate - - - */
     ADD(NM_TITLE, NULL, 0,   0, 0, MSG_MENU_NAVIGATE );
