@@ -1,0 +1,7 @@
+# Extra keywords, merged with Unicode CLDR. Format: word word ...: emojis
+amiga: 💻🖥💾🖱
+boing: ⚽🔴🏀
+retro: 👾💾🕹📼
+floppy: 💾
+coding code: 💻👨👩
+guru: 🧘💥

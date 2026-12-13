@@ -1,0 +1,203 @@
+TABLE OF CONTENTS
+
+kclicktab.gadget/--datasheet--
+kclicktab.gadget/AllocKClickTabNodeA
+kclicktab.gadget/FreeKClickTabNode
+kclicktab.gadget/GetKClickTabNodeAttrsA
+kclicktab.gadget/KCLICKTAB_GetClass
+kclicktab.gadget/SetKClickTabNodeAttrsA
+
+kclicktab.gadget/--datasheet--               kclicktab.gadget/--datasheet--
+
+    NAME
+        kclicktab.gadget -- tab bar gadget, replacement for clicktab.gadget
+
+    SUPERCLASS
+        gadgetclass
+
+    REQUIRES
+        chooser.gadget, bevel.image (OS3.5 or better), 68020
+
+    DESCRIPTION
+        A bar of tabs, one of them being the current one, with optional
+        close buttons. When the tabs do not all fit, the bar shows those
+        around the current one, and a drop-down list of all the tabs
+        appears at its right.
+
+        It has the features of the OS3.2 clicktab.gadget that are useful for
+        dynamic tabs, but also works on OS3.5 and OS3.9.
+
+    REPLACING clicktab.gadget
+        Attributes are the same CLICKTAB_xxx and TNA_xxx, with the same
+        values. Library functions have the same offsets and registers. So
+        with no other change to a program using <proto/clicktab.h>:
+
+          ClickTabBase = OpenLibrary("gadgets/kclicktab.gadget", 6);
+
+        To use both classes in the same program, use <proto/kclicktab.h>,
+        KClickTabBase and the functions documented here. Do not give nodes
+        of one library to the other.
+
+        <gadgets/kclicktab.h> includes <gadgets/clicktab.h>, and defines the
+        OS3.2 attributes that are missing in the OS3.5/OS3.9 version of it.
+
+    DIFFERENCES WITH clicktab.gadget
+        - CLICKTAB_PageGroup, CLICKTAB_PageGroupBackFill and
+          CLICKTAB_PageGroupBorder are not supported: there is no embedded
+          page. The tag is ignored and the page object is NOT disposed. Put
+          a page.gadget under the bar in a layout, and set PAGE_Current when
+          CLICKTAB_Current changes.
+        - All tabs with TNA_CloseGadget show their close button, not only
+          the current one. So always use CLICKTAB_NodeClosed to know which
+          tab to close.
+        - Without CLICKTAB_CloseImage, a built-in close button is drawn.
+        - The gadget copies what it needs from the nodes when it receives
+          CLICKTAB_Labels. The nodes can then be changed or freed at any time,
+          even if the list was not detached first. Changes are visible after
+          the next CLICKTAB_Labels.
+        - Underscores in labels are displayed as they are, and there are no
+          keyboard shortcuts.
+        - Tabs without TNA_Number are numbered by their position.
+        - CLICKTAB_LabelTruncate, CLICKTAB_FlagImage, CLICKTAB_EvenSize,
+          CLICKTAB_ChooserFlagImage, CLICKTAB_Orientation,
+          CLICKTAB_TabsOffsetAsLayoutSpacing and CLICKTAB_MinorLabelChange
+          are ignored.
+
+    ATTRIBUTES
+        GA_ID, GA_Disabled and the position attributes as usual.
+
+        GA_TextAttr (struct TextAttr *) -- [IS]
+            Font of the labels. Must stay valid for the life of the gadget.
+            Default: font of ReAction preferences, or of the screen.
+
+        REACTION_TextAttr, REACTION_SpecialPens, REACTION_ChangePrefs -- [IS]
+            Sent by layout.gadget, to follow ReAction preferences. The tabs
+            have the same kind of border as buttons, and use the font of the
+            preferences if there is no GA_TextAttr.
+
+        GA_BackFill (struct Hook *) -- [IS]
+            Backfill hook for what is not covered by tabs. Set by
+            layout.gadget, no need to do it in a layout. Without it, the hook
+            of the window layer is used. The inside of tabs has the color of
+            buttons: BACKGROUNDPEN, or a special one with XEN styles.
+
+        GA_Text (STRPTR *) -- [I]
+            NULL terminated array of labels, instead of CLICKTAB_Labels.
+
+        CLICKTAB_Labels (struct List *) -- [ISG]
+            List of nodes made by AllocKClickTabNodeA(), or ~0 for none. The
+            list and nodes stay the property of the application.
+            CLICKTAB_Current is kept if a tab still has this number.
+
+        CLICKTAB_Current (WORD) -- [ISGN]
+            TNA_Number of the current tab.
+
+        CLICKTAB_CurrentNode (struct Node *) -- [ISGN]
+            Node of the current tab.
+
+        CLICKTAB_Total (ULONG) -- [G]
+            Number of tabs.
+
+        CLICKTAB_AutoTabNumbering (BOOL) -- [IS]
+            If TRUE, CLICKTAB_Labels sets TNA_Number of all nodes to their
+            position, from 0. Default: FALSE.
+
+        CLICKTAB_AutoFit (BOOL) -- [ISG]
+            TRUE: the minimum width is small and does not depend on the tabs.
+            To be used when tabs are added and removed.
+            FALSE: the minimum width is the one needed to show all tabs, but
+            no more than half of the screen. Default: FALSE.
+
+        CLICKTAB_CloseImage (struct Image *) -- [IS]
+            Image for close buttons, drawn with IDS_SELECTED when pressed. It
+            is not disposed by the gadget.
+
+        CLICKTAB_ClosePlacement (ULONG) -- [IS]
+            PLACECLOSE_LEFT (default) or PLACECLOSE_RIGHT.
+
+        CLICKTAB_NodeClosed (struct Node *) -- [GN]
+        CLICKTAB_Closed (LONG) -- [G]
+            Node and number of the tab whose close button was used, or NULL
+            and -1. Reading one of them resets both. The gadget never removes
+            a tab by itself.
+
+    NOTIFICATIONS
+        When the user changes the current tab, ICA_TARGET receives GA_ID,
+        CLICKTAB_Current and CLICKTAB_CurrentNode. When a close button is
+        used, it receives GA_ID and CLICKTAB_NodeClosed only. In both cases
+        a GADGETUP is also sent, with the current number as Code.
+        Nothing is sent when the application itself changes attributes.
+
+    TOOLTIPS
+        TNA_HelpText is given to the OS3.2 window.class (WINDOW_GadgetHelp).
+        Older versions do not ask for it.
+
+kclicktab.gadget/AllocKClickTabNodeA     kclicktab.gadget/AllocKClickTabNodeA
+
+    SYNOPSIS
+        node = AllocKClickTabNodeA(tags)
+        D0                         A0
+        struct Node *AllocKClickTabNodeA(struct TagItem *);
+        struct Node *AllocKClickTabNode(Tag, ...);
+
+    FUNCTION
+        Allocate a tab node. See SetKClickTabNodeAttrsA() for the tags.
+
+    RESULT
+        Node to add to a list for CLICKTAB_Labels, or NULL. ln_Name points to
+        the text, but is read only.
+
+kclicktab.gadget/FreeKClickTabNode         kclicktab.gadget/FreeKClickTabNode
+
+    SYNOPSIS
+        FreeKClickTabNode(node)
+                          A0
+        VOID FreeKClickTabNode(struct Node *);
+
+    FUNCTION
+        Free a node. It must have been removed from its list, or the list
+        must not be used anymore. NULL is allowed.
+
+kclicktab.gadget/GetKClickTabNodeAttrsA       kclicktab.gadget/GetKClick...
+
+    SYNOPSIS
+        GetKClickTabNodeAttrsA(node, tags)
+                               A0    A1
+        VOID GetKClickTabNodeAttrsA(struct Node *, struct TagItem *);
+        VOID GetKClickTabNodeAttrs(struct Node *, Tag, ...);
+
+    FUNCTION
+        For each tag, ti_Data is the address of a ULONG that receives the
+        value of the attribute.
+
+kclicktab.gadget/KCLICKTAB_GetClass       kclicktab.gadget/KCLICKTAB_GetClass
+
+    SYNOPSIS
+        class = KCLICKTAB_GetClass()
+        D0
+        Class *KCLICKTAB_GetClass(VOID);
+
+    FUNCTION
+        Returns the class pointer for NewObject().
+
+kclicktab.gadget/SetKClickTabNodeAttrsA       kclicktab.gadget/SetKClick...
+
+    SYNOPSIS
+        SetKClickTabNodeAttrsA(node, tags)
+                               A0    A1
+        VOID SetKClickTabNodeAttrsA(struct Node *, struct TagItem *);
+        VOID SetKClickTabNodeAttrs(struct Node *, Tag, ...);
+
+    TAGS
+        TNA_Text (STRPTR)         Label. Copied.
+        TNA_HelpText (STRPTR)     Tooltip. Copied.
+        TNA_Number (WORD)         Identifier, see CLICKTAB_Current.
+        TNA_UserData (APTR)       For the application.
+        TNA_Image (struct Image *)     Image at left of the text.
+        TNA_SelImage (struct Image *)  The same, for the current tab. Only
+                                       used if there is a TNA_Image, and
+                                       should be of the same size.
+        TNA_TextPen (WORD)        Pen of the label, -1 for default: TEXTPEN, or
+                                  HIGHLIGHTTEXTPEN when selected.
+        TNA_Disabled (BOOL)       Tab can't be selected.
+        TNA_CloseGadget (BOOL)    Tab has a close button.

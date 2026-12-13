@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Compare testemojinames with a brute-force search for every prefix of every
+word, plus near misses.  usage: check_index.py <testemojinames> <index> ..."""
+import bisect, re, struct, subprocess, sys
+
+BONUS = 16
+exe = sys.argv[1]
+for path in sys.argv[2:]:
+    d = open(path, 'rb').read()
+    woff, wend, n, nw, eoff = struct.unpack('>IIHHI', d[20:36])
+    emo = [struct.unpack('>II', d[eoff + 8*i:eoff + 8*i + 8]) for i in range(n)]
+    words, p = [], woff
+    while p < wend:
+        l, c = d[p], d[p + 1]
+        q = p + 2 + (l + 1 & ~1)
+        words.append((d[p + 2:p + 2 + l].decode(), struct.unpack('>%dH' % c, d[q:q + 2*c])))
+        p = q + 2*c
+    assert p == wend and len(words) == nw and words == sorted(words)
+    qs = {w[:i] for w, _ in words for i in range(1, len(w) + 1)}
+    qs |= {a + b for a in map(chr, range(97, 123)) for b in map(chr, range(97, 123))}
+    qs |= {q + x for q in list(qs) for x in 'aqz'}
+    qs = sorted(q for q in qs if len(q) < 31)
+    names = [(chr(c & 0x1FFFFF), d[o:d.index(b'\0', o)].decode()) for c, o in emo
+             if c & 0x1FFFFF >= 0x800]
+    inp = '\n'.join(qs + [c for c, _ in names]) + '\n'
+    out = subprocess.run([exe, path], input=inp, capture_output=True, encoding='utf8')
+    assert out.returncode == 0, out.stderr
+    lines = out.stdout.splitlines()
+    assert len(lines) == len(qs) + len(names)
+    for q, line in zip(qs, lines):
+        best = {}
+        a = bisect.bisect_left(words, (q,))
+        for w, em in words[a:bisect.bisect_left(words, (q + '~',))]:
+            if w.startswith(q):
+                for v in em:
+                    cp = emo[v & 2047][0] & 0x1FFFFF
+                    best[cp] = max(best.get(cp, 0), (v >> 11) + (BONUS if w == q else 0))
+        got = [(int(a, 16), int(b)) for a, b in re.findall(r'U\+([0-9A-F]+)/(\d+)', line)]
+        want = sorted(best.values(), reverse=True)[:8]
+        # equal scores may come in any order
+        assert [s for _, s in got] == want, (q, got, want)
+        assert len({c for c, _ in got}) == len(got) and all(best[c] == s for c, s in got), q
+    for (c, name), line in zip(names, lines[len(qs):]):
+        assert line == '%s = %s' % (c, name), line
+    print('%s: %d prefixes, %d names OK' % (path, len(qs), len(names)))

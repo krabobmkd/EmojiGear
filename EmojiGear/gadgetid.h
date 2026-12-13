@@ -29,6 +29,9 @@
 /* Status bar UniButton (emoji shortcut) */
 #define GID_EMOJI_BUTTON        1347
 
+/* Status bar one-line emoji search editor */
+#define ID_EMOJISEARCH_EDITOR   1348
+
 /* Emoji table window */
 #define GID_EMOJIBOX_CHOOSER         1360
 #define GID_EMOJIBOX_GRID            1361

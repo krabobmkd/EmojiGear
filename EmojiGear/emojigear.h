@@ -20,6 +20,7 @@
 #include "egsearchbox.h"
 #include <gadgets/unibutton.h>
 #include "emojibox.h"
+#include "egemojisearch.h"
 
 #define EMOJIGEAR_VERSION "7.1"
 
@@ -49,6 +50,7 @@ struct App {
     Object *statusBarLayout;
     Object *statusBarLabel;
     Object *statusBarEmojiBtn;  /* UniButton with smiley emoji at right of status bar */
+    EgEmojiSearch emojiSearch;  /* one-line editor, left of the emoji button */
 
     /* Transient status bar message (e.g. "Saved"), timed out via
      * WMHI_INTUITICK (~10/sec while the window is active - see

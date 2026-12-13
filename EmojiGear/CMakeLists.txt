@@ -36,6 +36,7 @@ set(EMOJIGEAR_SOURCES
     egnotify.c
     egappwindow.c
     egkeys.c
+    egemojisearch.c
 #    egtabs_safe.c
 #    egtabs_fallbackclass.c
 )

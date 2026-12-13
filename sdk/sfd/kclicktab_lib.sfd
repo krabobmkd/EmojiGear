@@ -1,0 +1,26 @@
+==id $VER: kclicktab_lib.sfd 1.0
+* "kclicktab.gadget"
+* Same offsets and registers as clicktab_lib.sfd, on purpose.
+==base _KClickTabBase
+==basetype struct Library *
+==libname kclicktab.gadget
+==bias 30
+==public
+==include <exec/libraries.h>
+==include <intuition/intuition.h>
+==include <intuition/classes.h>
+==include <utility/tagitem.h>
+==include <gadgets/kclicktab.h>
+==version 40
+Class *KCLICKTAB_GetClass()()
+struct Node *AllocKClickTabNodeA( struct TagItem *tags ) (a0)
+==varargs
+struct Node *AllocKClickTabNode( Tag firstTag, ... ) (a0)
+VOID FreeKClickTabNode( struct Node *node ) (a0)
+VOID SetKClickTabNodeAttrsA( struct Node *node, struct TagItem *tags ) (a0,a1)
+==varargs
+VOID SetKClickTabNodeAttrs( struct Node *node, ... ) (a0,a1)
+VOID GetKClickTabNodeAttrsA( struct Node *node, struct TagItem *tags ) (a0,a1)
+==varargs
+VOID GetKClickTabNodeAttrs( struct Node *node, ... ) (a0,a1)
+==end

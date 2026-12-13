@@ -297,6 +297,8 @@ void UpdateButtonFontsFromSettings(void)
         UBT_AddFont,     (ULONG)app->appSettings.emojiFontPath,
         GA_Text,         (ULONG)"\xF0\x9F\x98\x8A", // have to flush bitmap cache to change font
         TAG_END);
+    EgEmojiSearch_UpdateFonts(&app->emojiSearch, app->statusBarLayout,
+                              btnPointSize, btnFlags);
      if(CurrentMainWindow)
         RefreshGList(app->statusBarEmojiBtn, CurrentMainWindow, NULL, 1);
     /* if emojibox open refresh */
@@ -519,6 +521,15 @@ int main(int argc, char **argv)
         LAYOUT_BevelStyle, BVS_SBAR_VERT,
         LAYOUT_AddChild, (ULONG)app->statusBarLabel,
         TAG_END);
+
+    /* Emoji search editor. Its width is set with its fonts. */
+    if (app->statusBarLayout &&
+        EgEmojiSearch_Create(&app->emojiSearch, detect_vanilla_ansi_code())) {
+        SetAttrs(app->statusBarLayout,
+            LAYOUT_AddChild,    (ULONG)app->emojiSearch.editor,
+            CHILD_WeightedWidth, 0,
+            TAG_END);
+    }
 
     /* Append the emoji button as a fixed-width child if it was created */
     if (app->statusBarLayout && app->statusBarEmojiBtn) {
@@ -1060,6 +1071,10 @@ int main(int argc, char **argv)
                         case ID_SEARCH_EDITOR:
                         case ID_REPLACE_EDITOR:
                             EgSearchBox_HandleBoopsiMessages(&app->searchBox,sender_ID,msg);
+                            break;
+
+                        case ID_EMOJISEARCH_EDITOR:
+                            EgEmojiSearch_HandleBoopsiMessages(&app->emojiSearch, msg);
                             break;
 
                         /*redirect messages for emoji box's "Unicode Hex:" field */
