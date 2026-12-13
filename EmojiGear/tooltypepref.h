@@ -60,5 +60,17 @@ void ToolTypePrefs_Save();
  */
 void ToolTypePrefs_Close();
 
+/**
+ * Load another DiskObject from the exe .info (or the default tool icon if
+ * there is none), for the iconify icon of the window.
+ *
+ * To be given to window.class with WINDOW_Icon, which then owns it and frees
+ * it with the window. The DiskObject of the tooltypes must not be used for
+ * that: it would be freed twice.
+ * Must be called after ToolTypePrefs_Init(). Can return NULL.
+ */
+struct DiskObject;
+struct DiskObject *ToolTypePrefs_NewAppIcon(void);
+
 #endif
 

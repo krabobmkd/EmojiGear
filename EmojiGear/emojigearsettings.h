@@ -35,13 +35,23 @@ typedef struct AppSettings {
     short   wordWrap;
     short   applyAnsi;          /* TRUE = interpret ANSI escape sequences */
     short   ansiUnixColors;     /* TRUE = resolve colors via xterm palette + FindColor() */
-    int   emojiQuality;       /* TRUE = emoji quality scaling */
+    int   emojiQuality;       /* EG_EMOJIQ_* */
     char *primaryFontPath;    /* AllocVec'd path to primary .ttf/.odt, NULL = none */
     char *fallback1FontPath;  /* AllocVec'd path to fallback font 1 */
     char *fallback2FontPath;  /* AllocVec'd path to fallback font 2 */
     char *fallback3FontPath;  /* AllocVec'd path to fallback font 3 */
     char *emojiFontPath;      /* AllocVec'd path to emoji font */
 } AppSettings;
+
+/* emojiQuality enum -- index matches the chooser's CHOOSER_Active order, and
+ * the saved tooltype: 0 and 1 are what it held when this was a checkbox. */
+enum {
+    EG_EMOJIQ_LOW = 0,      /* nearest pixel scaling */
+    EG_EMOJIQ_SCALING,      /* smooth scaling */
+    EG_EMOJIQ_FULLBLEND,    /* + exact alpha blending on 16/24/32 bit
+                             * screens (utf8rastport.library v7) */
+    EG_EMOJIQ_COUNT
+};
 
 /* Load settings from icon tooltypes. Calls ToolTypePrefs_Init internally. */
 void AppSettings_Load(AppSettings *as);

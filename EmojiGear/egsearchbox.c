@@ -312,10 +312,8 @@ void EgSearchBox_Close(EgSearchBox *sb)
 {
     if (!sb || !sb->windowObj || !sb->window) return;
 
-    GetAttr(WA_Left,   sb->windowObj, (ULONG *)&sb->left);
-    GetAttr(WA_Top,    sb->windowObj, (ULONG *)&sb->top);
-    GetAttr(WA_Width,  sb->windowObj, (ULONG *)&sb->width);
-    GetAttr(WA_Height, sb->windowObj, (ULONG *)&sb->height);
+    GetWindowObjPos(sb->windowObj, sb->window,
+                    &sb->left, &sb->top, &sb->width, &sb->height);
 
     if(sb->window && sb->menu.menu)
         EgMenu_Close( &sb->menu,sb->window );

@@ -58,6 +58,7 @@
 #include "eglocale.h"
 #include "egaction.h"
 #include "egmenu.h"
+#include "egkeys.h"
 #include "egpipeinput.h"
 
 #include "boopsimessage.h"
@@ -129,6 +130,8 @@ struct Library *IntegerBase  = NULL;
 struct Library *ClickTabBase = NULL;
 struct Library *ChooserBase  = NULL;
 struct Library *PenMapBase   = NULL;
+struct Library *KeymapBase   = NULL;
+struct Library *StringBase   = NULL;
 /* Our beloved gadgets bases */
 struct Library *UniTextEditorBase = NULL;
 struct Library *UniButtonBase  = NULL;
@@ -138,6 +141,7 @@ typedef struct {
     const char    *name;
     ULONG          version;
     struct Library **base;
+    BOOL           optional;   /* TRUE: base can stay NULL */
 } LibraryEntry;
 
 /* Note, for library we need a minimal version number.
@@ -157,11 +161,12 @@ typedef struct {
 /* In this table are "mandatory" library and minimal versions */
 static LibraryEntry libraryTable[] = {
     /* System libraries */
-    {"graphics.library",  47, (struct Library **)&GfxBase},
-    {"intuition.library", 47, (struct Library **)&IntuitionBase},
+    {"graphics.library",  40, (struct Library **)&GfxBase},
+    {"intuition.library", 40, (struct Library **)&IntuitionBase},
     {"utility.library",   39, &UtilityBase},
     {"layers.library",    39, &LayersBase},
     {"icon.library",      39, &IconBase},
+    {"keymap.library",    37, &KeymapBase},
     {"asl.library",       39, &AslBase},
     {"gadtools.library",  39, &GadToolsBase},
     {"utf8rastport.library",6, &URPBase},
@@ -174,13 +179,15 @@ static LibraryEntry libraryTable[] = {
     {"gadgets/checkbox.gadget",  42, &CheckBoxBase},
     {"gadgets/getfile.gadget", 42, &GetFileBase},
     {"requester.class", 42, &RequesterBase},
-    {"gadgets/getcolor.gadget", 47, &GetColorBase},
+    /* only exists since OS3.2, see egsettingsview.c */
+    {"gadgets/getcolor.gadget", 47, &GetColorBase, TRUE},
     {"gadgets/palette.gadget",  44, &PaletteBase},
     {"gadgets/integer.gadget", 44, &IntegerBase},
+    {"gadgets/string.gadget",  42, &StringBase},
 
-    {"gadgets/clicktab.gadget",47, &ClickTabBase},
+    {"gadgets/kclicktab.gadget",6, &ClickTabBase},
     {"gadgets/chooser.gadget", 44, &ChooserBase},
-    {"images/penmap.image",    47, &PenMapBase},
+    {"images/penmap.image",    44, &PenMapBase},
     /* ... and the one that are starred in this app */
     {"gadgets/unitexteditor.gadget",6, &UniTextEditorBase},
     {"gadgets/unibutton.gadget", 6, &UniButtonBase},
@@ -188,8 +195,6 @@ static LibraryEntry libraryTable[] = {
     {NULL, 0, NULL} /* Terminator */
 };
 
-/* from tooltypepref.c use both for tooltipes and appicon */
-extern struct DiskObject *AppDiskObject;
 
 struct App *app = NULL;
 
@@ -251,6 +256,18 @@ static ULONG detect_vanilla_ansi_code(void)
  extern const int fontSizeTable[];
  extern const int fontSizeTableCount;
 
+/* URP_PREF_* flags for the emoji quality setting */
+static ULONG EmojiQualityFlags(void)
+{
+    ULONG flags = 0;
+    if (app->appSettings.emojiQuality >= EG_EMOJIQ_SCALING)
+        flags |= URP_PREF_HIGHFILTERING;
+    /* Ignored by utf8rastport.library before v7. */
+    if (app->appSettings.emojiQuality >= EG_EMOJIQ_FULLBLEND)
+        flags |= URP_PREF_FULL_ARGB_BLEND;
+    return flags;
+}
+
 /* Configure the UniButton dc with screen-appropriate point size and the same
  * font paths as the editor.  Must be called after CurrentMainScreen is set
  * (i.e. from GenericOpenWindow, before WM_OPEN). */
@@ -266,7 +283,7 @@ void UpdateButtonFontsFromSettings(void)
     btnPointSize += 2;
 
     btnFlags = (app->appSettings.antialias    ? URP_PREF_ANTIALIAS     : 0)
-             | (app->appSettings.emojiQuality ? URP_PREF_HIGHFILTERING : 0)
+             | EmojiQualityFlags()
              | URP_PREF_CLUTMODE_NOMASK;
 
     SetAttrs(app->statusBarEmojiBtn,
@@ -296,7 +313,7 @@ void UpdateEditorFontsFromSettings()
     if(!app || !app->textEditorObj) return;
     flags = ((app->appSettings.antialias)?URP_PREF_ANTIALIAS:0)
             | ((app->appSettings.monospace)?URP_PREF_FORCE_MONOSPACE:0)
-            | ((app->appSettings.emojiQuality)?URP_PREF_HIGHFILTERING:0)
+            | EmojiQualityFlags()
             | URP_PREF_CLUTMODE_NOMASK
             ;
 
@@ -330,10 +347,10 @@ void CloseSearchBox();
 
 int main(int argc, char **argv)
 {
-    if(SysBase->LibNode.lib_Version<47) {
-        printf("need OS3.2 (v47), you may upgrade, or try MUImojiGear\n");
-        return 1;
-    }
+    // if(SysBase->LibNode.lib_Version<45) {
+    //     printf("need OS3.2/OS3.9 (v45), you may upgrade, or try MUImojiGear\n");
+    //     return 1;
+    // }
 
     atexit(&exitclose);
     /* Open all required libraries via table */
@@ -344,7 +361,7 @@ int main(int argc, char **argv)
 
             *(entry->base) = OpenLibrary(entry->name, entry->version);
 
-            if (!*(entry->base)) {
+            if (!*(entry->base) && !entry->optional) {
                 printf( "Can't open %s v%d\n", entry->name,entry->version);
                 return 1;
             }
@@ -590,10 +607,14 @@ int main(int argc, char **argv)
     {
         ULONG lasttag = TAG_IGNORE;
         ULONG lastValue = 0;
-        if(AppDiskObject)
+        /* Not the DiskObject used to save the tooltypes: this one belongs to
+         * the window, which frees it. If NewObject() fails we can't know if it
+         * was already freed, so we don't. */
+        struct DiskObject *appIcon = ToolTypePrefs_NewAppIcon();
+        if(appIcon)
         {
             lasttag = WINDOW_Icon;
-            lastValue = (ULONG)AppDiskObject;
+            lastValue = (ULONG)appIcon;
         }
 
     app->window_obj = (Object *)NewObject(WINDOW_GetClass(), NULL,
@@ -603,7 +624,7 @@ int main(int argc, char **argv)
         WA_Height, 400,
     /*given at opening    WA_CustomScreen, (ULONG)app->lockedscreen, */
         WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_MENUPICK | IDCMP_RAWKEY
-        | IDCMP_VANILLAKEY
+        | EGKEYS_VANILLA_IDCMP
         | IDCMP_GADGETDOWN | IDCMP_GADGETUP /*| IDCMP_MOUSEMOVE*/ | IDCMP_NEWSIZE
         | IDCMP_INTUITICKS, /* ~10/sec while active - drives the transient status bar message */
         WA_Flags, WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET |
@@ -612,8 +633,7 @@ int main(int argc, char **argv)
         //was for a trick WA_ReportMouse,TRUE, //test
         WA_Title, (ULONG)LOC(MSG_WINDOW_TITLE),
 
-        // WINDOW_IDCMPHook,(ULONG)&idcmpHook,
-        // WINDOW_IDCMPHookBits, IDCMP_RAWKEY /*| IDCMP_VANILLAKEY*/,
+        EGKEYS_WINDOW_TAGS,
 
         WINDOW_ParentGroup, (ULONG)app->mainvlayout,
         WINDOW_IconifyGadget, TRUE,
@@ -780,7 +800,7 @@ int main(int argc, char **argv)
                 EgAppWindow_HandleInput();
             }
 
-            while ((result = DoMethod(app->window_obj, WM_HANDLEINPUT, NULL))
+            while ((result = EgKeys_HandleInput(app->window_obj))
                    != WMHI_LASTMSG)
             {
                 flushbdbprint();
@@ -801,7 +821,7 @@ int main(int argc, char **argv)
                         ULONG qualifiers=0;
                         int keyUsed=0;
 
-                        GetAttr(WINDOW_Qualifier,app->window_obj,&qualifiers);
+                        qualifiers = EgKeys_GetQualifier(app->window_obj);
  //printf("WMHI_RAWKEY: %08x %08x\n",result,qualifiers);
                       //  if (isUp) break;
                         /* Tab rawkey (0x42):
@@ -836,7 +856,7 @@ int main(int argc, char **argv)
                     {
                         ULONG key = (result & 0x00FF);
                         ULONG qualifiers=0;
-                        GetAttr(WINDOW_Qualifier,app->window_obj,&qualifiers);
+                        qualifiers = EgKeys_GetQualifier(app->window_obj);
                         //printf("vk:%08x q:%08x\n",key,qualifiers);
                         /* Intuition already applied dead-key/shift composition;
                          * the low byte is the final character in the keymap encoding. */

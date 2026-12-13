@@ -68,6 +68,13 @@ void BMainWindow_Toggle(struct BoopsiMainWindow *mw,Object *window_obj,struct Ap
 
 void BMainWindow_GetWindowPos(struct BoopsiMainWindow *mw,Object *window_obj);
 
+/* Get position and size of any window.class object. window is its Intuition
+ * window, or NULL if closed. On OS3.9 the WA_Width/WA_Height attributes can't
+ * be trusted, so the values are read from the window, and left unchanged if
+ * it is closed. */
+void GetWindowObjPos(Object *window_obj, struct Window *window,
+                     LONG *left, LONG *top, LONG *width, LONG *height);
+
 
 /* at iconify or quitting */
 void BMainWindow_Close(struct BoopsiMainWindow *mw,Object *window_obj, int iconify);

@@ -5,27 +5,28 @@
 ;   - utf8rastport.library  -> Libs:
 ;   - unitexteditor.gadget  -> SYS:Classes/Gadgets/
 ;   - unibutton.gadget      -> SYS:Classes/Gadgets/
+;   - kclicktab.gadget      -> SYS:Classes/Gadgets/
 ;   - 6 TrueType/OpenType fonts -> Fonts:
 ;
 ; Optional (user selects):
-;   - EmojiGear             (requires AmigaOS 3.2 or later)
+;   - EmojiGear             (requires AmigaOS 3.9 or 3.2)
 ;   - MUImojiGear           (AmigaOS 3.0-3.9 compatible, requires MUI 3.8+)
 ;   - example text files    -> <dest>/examples_text/
 ;   - SDK
 ;
 
 (set #app-name    "EmojiGear")
-(set #app-version "v6.1")
+(set #app-version "v7.1")
 (set #app-default "Work:")
 
 ; Library/gadget versions we are shipping
-(set #urp-ver   (+ (* 4 65536) 3))   ; utf8rastport.library  v6.1
+(set #urp-ver   (+ (* 4 65536) 3))   ; utf8rastport.library  v7.0
 (set #uted-ver  (+ (* 4 65536) 3))   ; unitexteditor.gadget  v6.1
 (set #ubtn-ver  (+ (* 4 65536) 3))   ; unibutton.gadget      v6.1
 
 ; ---------------------------------------------------------------------------
 ; Quit warning -- shown before anything else.  utf8rastport.library and the
-; two gadget classes are shared, cached AmigaOS resources: if any copy of
+; gadget classes are shared, cached AmigaOS resources: if any copy of
 ; EmojiGear, MUImojiGear, or another app using them is still running, the
 ; new files will be copied to disk but the OLD code will stay resident and
 ; keep being used until every opener has quit (and even then a stray
@@ -40,8 +41,8 @@
         "  * EmojiGear\n"
         "  * MUImojiGear\n"
         "  * any other application using\n"
-        "    utf8rastport.library, unitexteditor.gadget\n"
-        "    or unibutton.gadget\n\n"
+        "    utf8rastport.library, unitexteditor.gadget,\n"
+        "    unibutton.gadget or kclicktab.gadget\n\n"
         "Click Proceed once everything above is closed."
     )
     (all)
@@ -55,7 +56,7 @@
         "Welcome to the " #app-name " " #app-version " installer!\n\n"
         "This package brings full Unicode and Emoji rendering to your\n"
         "Amiga, powered by FreeType 2.  Two applications are included:\n\n"
-        "  EmojiGear     -- requires AmigaOS 3.2 or later\n"
+        "  EmojiGear     -- requires AmigaOS 3.9 or 3.2\n"
         "  MUImojiGear   -- compatible with AmigaOS 3.0 to 3.9\n"
         "                   (requires MUI 3.8 or later)\n\n"
         "The shared components will always be installed.\n\n"
@@ -82,7 +83,7 @@
                 "EmojiGear:\n"
                 "  The full-featured editor with multi-file tab support,\n"
                 "  Find & Replace, and all settings.\n"
-                "  Requires AmigaOS 3.2 or later.\n\n"
+                "  Requires AmigaOS 3.9 or 3.2 (3.2 recommended).\n\n"
                 "MUImojiGear:\n"
                 "  A MUI-based variant that runs on AmigaOS 3.0 to 3.9.\n"
                 "  Requires MUI 3.8 or later.\n"
@@ -92,7 +93,7 @@
             )
         )
         (choices
-            "EmojiGear  (requires AmigaOS 3.2 or later)"
+            "EmojiGear  (requires AmigaOS 3.9 or 3.2)"
             "MUImojiGear  (AmigaOS 3.0-3.9, requires MUI 3.8+)"
         )
         (default 3)
@@ -231,6 +232,17 @@
 )
 ; -- end version gate ----------------------------------------------------------
 
+(complete 42)
+
+; ---------------------------------------------------------------------------
+; Install kclicktab.gadget -> SYS:Classes/Gadgets/  (EmojiGear needs it)
+; ---------------------------------------------------------------------------
+(working "Installing kclicktab.gadget to SYS:Classes/Gadgets/ ...")
+(copyfiles
+    (source "bin/kclicktab.gadget")
+    (dest #uted-dest)
+)
+
 (complete 50)
 
 ; ---------------------------------------------------------------------------
@@ -356,8 +368,8 @@
             (cat
                 "Would you like to install the EmojiGear SDK?\n\n"
                 "The SDK contains everything you need to build your own\n"
-                "applications using utf8rastport.library, unitexteditor.gadget\n"
-                "and unibutton.gadget:\n\n"
+                "applications using utf8rastport.library, unitexteditor.gadget,\n"
+                "unibutton.gadget and kclicktab.gadget:\n\n"
                 "  include/  -- C header files\n"
                 "  clib/     -- function prototypes\n"
                 "  inline/   -- GCC inline stubs\n"
@@ -534,13 +546,14 @@
     (cat
         "  * * *  Installation complete!  * * *\n\n"
         "Installed in:  " #dest "\n\n"
-        (if (BITAND #install-apps 1) "  EmojiGear        (requires AmigaOS 3.2+)\n" "")
+        (if (BITAND #install-apps 1) "  EmojiGear        (requires AmigaOS 3.9 or 3.2)\n" "")
         (if (BITAND #install-apps 2) "  MUImojiGear      (AmigaOS 3.0-3.9 + MUI)\n" "")
         "\n"
         "Shared components now available to all applications:\n"
         "  Libs:utf8rastport.library\n"
         "  SYS:Classes/Gadgets/unitexteditor.gadget\n"
-        "  SYS:Classes/Gadgets/unibutton.gadget\n\n"
+        "  SYS:Classes/Gadgets/unibutton.gadget\n"
+        "  SYS:Classes/Gadgets/kclicktab.gadget\n\n"
         "TrueType/OpenType fonts have been placed in Fonts:."
     )
     (quiet)

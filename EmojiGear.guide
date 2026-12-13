@@ -1,12 +1,12 @@
 @DATABASE EmojiGear.guide
-@$VER: EmojiGear.guide 6.1 (29.09.2026)
+@$VER: EmojiGear.guide 7.1 (12.12.2026)
 @AUTHOR krabobmkd
 @(C) 2026 krabobmkd
 @MASTER PROGDIR:EmojiGear.guide
 @NODE MAIN "EmojiGear - Unicode Text Editor"
 
-@{b}EmojiGear v6.1@{ub}
-Unicode Text Editor for AmigaOS 3.2.x (68k)
+@{b}EmojiGear v7.1@{ub}
+Unicode Text Editor for AmigaOS 3.9 and 3.2.x (68k)
 
 @{i}A UTF-8 text editor with full Emoji and Unicode support,@{ui}
 @{i}powered by a custom FreeType 2 rendering engine.@{ui}
@@ -39,14 +39,15 @@ Unicode Text Editor for AmigaOS 3.2.x (68k)
 
 @{b}What is EmojiGear?@{ub}
 
-EmojiGear is a Unicode-aware plain-text editor for AmigaOS 3.2.x (68k).
+EmojiGear is a Unicode-aware plain-text editor for AmigaOS 3.9 and 3.2.x
+(68k).
 It can open, edit, and save text files encoded as UTF-8, ISO Latin-1,
 (That is your legacy Amiga text format of all times.)
 or ISO Latin-2, and renders all characters -- including colour Emoji --
 using a built-in FreeType 2 engine.
 
-@{b}Note on compatibility:@{ub} EmojiGear requires AmigaOS 3.2 or later.
-Shared components may work on older systems.
+@{b}Note on compatibility:@{ub} EmojiGear requires AmigaOS 3.9 or 3.2.x.
+OS 3.2 is recommended. Shared components may work on older systems.
 @{" See OS 3.9 Compatibility Notes " LINK OS39COMPAT}
 
 Unlike classic Amiga text editors that are limited to the system font
@@ -506,9 +507,13 @@ Use the Font Settings window to choose which font files to use.
     Enables grey-level anti-aliasing.  May look sharper on hi-res
     screens; on lo-res or low-colour screens plain bitmaps look better.
 
-  @{b}Emoji Quality scaling@{ub}
-    When checked, emoji bitmaps are scaled with a higher-quality
-    algorithm for smoother results at large sizes.
+  @{b}Emoji quality@{ub}
+    @{b}Low@{ub}: fastest.
+    @{b}Better scaling@{ub}: emoji bitmaps are scaled with a higher-quality
+    algorithm, for smoother results.
+    @{b}Better & Full blend@{ub}: also blends emoji edges exactly with the
+    background on 16/24/32 bit screens.  Needs more CPU work, and
+    utf8rastport.library 7 (else same as Better scaling).
 
 @{u}Presets@{uu}
 
@@ -743,21 +748,22 @@ Settings and Font Settings windows rather than editing them by hand.
 @{b}System Requirements@{ub}
 
   @{b}CPU:@{ub}          Motorola 68020 or better.
-  @{b}OS:@{ub}           @{b}AmigaOS 3.2 or later (v47+).@{ub}
-                 EmojiGear will @{b}not@{ub} run on AmigaOS 3.9 or earlier.
-                 It uses several BOOPSI classes introduced in OS 3.2
-                 (gadgets/clicktab.gadget v47, window.class v47, etc.)
-                 that are not present on older systems.
+  @{b}OS:@{ub}           @{b}AmigaOS 3.9 or AmigaOS 3.2.x.@{ub}
+                 OS 3.2 is recommended, see
+                 @{" OS 3.9 Notes " LINK OS39COMPAT}.
+                 EmojiGear is not tested on older systems.
   @{b}Chip RAM:@{ub}     At least 1 MB recommended.
   @{b}Fast RAM:@{ub}     At least 4 MB recommended.
                  More RAM allows larger files and more tabs.
-  @{b}Libraries:@{ub}    All required shared libraries and BOOPSI
-                 gadget classes are included with the program:
+  @{b}Libraries:@{ub}    Installed with the program:
 
                    utf8rastport.library
                    gadgets/unitexteditor.gadget
                    gadgets/unibutton.gadget
-                   gadgets/clicktab.gadget     (requires OS 3.2)
+                   gadgets/kclicktab.gadget
+
+                 Part of AmigaOS 3.9 and 3.2:
+
                    gadgets/layout.gadget
                    gadgets/button.gadget
                    gadgets/checkbox.gadget
@@ -765,17 +771,19 @@ Settings and Font Settings windows rather than editing them by hand.
                    gadgets/integer.gadget
                    gadgets/palette.gadget
                    gadgets/chooser.gadget
-                   window.class               (requires OS 3.2)
+                   gadgets/string.gadget
+                   gadgets/getcolor.gadget    (OS 3.2 only, optional)
+                   window.class
+                   images/penmap.image
                    images/label.image
                    requester.class
                    gadgets/scroller.gadget
 
   @{b}Note for developers:@{ub}
-                 @{b}utf8rastport.library@{ub} and @{b}unibutton.gadget@{ub} are
-                 intentionally built for OS 3.9 compatibility so they
-                 can be used as standalone SDK components in applications
-                 that target older systems.  Only the EmojiGear
-                 application itself is OS 3.2-only.
+                 @{b}utf8rastport.library@{ub}, @{b}unibutton.gadget@{ub} and
+                 @{b}kclicktab.gadget@{ub} are intentionally built for OS 3.9
+                 compatibility, so they can be used as standalone SDK
+                 components in other applications.
 
   @{b}Fonts:@{ub}        EmojiGear requires at least one TrueType or
                  OpenType font file (.ttf / .otf) for text rendering.
@@ -797,13 +805,17 @@ Settings and Font Settings windows rather than editing them by hand.
 
 @{u}EmojiGear application and unitexteditor.gadget@{uu}
 
-Full OS 3.9 compatibility for @{b}unitexteditor.gadget@{ub} cannot be achieved.
-The gadget relies on offscreen bitmap tile rendering (a pool of chip-RAM
+EmojiGear runs on AmigaOS 3.9 since version 7.1.  Differences with OS 3.2:
+
+  @{b}*@{ub}  The Settings window only has palettes to choose colours, because
+     getcolor.gadget does not exist on OS 3.9.
+
+One risk remains.  @{b}unitexteditor.gadget@{ub} relies on offscreen bitmap tile rendering (a pool of chip-RAM
 bitmaps drawn via a shared Layer/RastPort), and there is a long-standing
-bug in @{b}layers.library@{ub} on OS 3.9 that prevents this pattern from working
-safely.  The bug was fixed in AmigaOS 3.2.  As a consequence, using
-@{b}unitexteditor.gadget@{ub} or the @{b}EmojiGear@{ub} application on OS 3.9 can lead
-to display corruption, crashes or system instability.
+bug in @{b}layers.library@{ub} on OS 3.9 that can make this pattern unsafe.
+The bug was fixed in AmigaOS 3.2.  Under heavy use on OS 3.9, display
+corruption, crashes or system instability are still possible: save your
+work frequently.
 
 @{u}utf8rastport.library and unibutton.gadget@{uu}
 
@@ -814,7 +826,7 @@ targeting those older systems.
 
 @{u}MUImojiGear on OS 3.9@{uu}
 
-OS 3.9 users may try @{b}MUImojiGear@{ub}, the MUI-based variant included in
+OS 3.9 users may also try @{b}MUImojiGear@{ub}, the MUI-based variant included in
 this package.  MUI manages its own rendering pipeline and avoids the
 layers.library issue.  However, because it still pulls in
 @{b}utf8rastport.library@{ub} and performs intensive Unicode rendering, it may
@@ -844,7 +856,7 @@ MUImojiGear is a MUI-based variant of EmojiGear included in this
 package.  It was created to reach closer to OS 3.9 compatibility:
 MUI manages its own window and gadget rendering, working around the
 incomplete or buggy BOOPSI classes found on AmigaOS 3.0, 3.1, 3.5
-and 3.9 that prevent EmojiGear from running on those systems.
+and 3.9.  EmojiGear itself also runs on OS 3.9 since version 7.1.
 
 @{u}Remaining OS 3.9 limitation@{uu}
 
@@ -943,6 +955,8 @@ Built upon open roots, free as the spring breeze:
   @{b}UniTextEditor@{ub}  (BOOPSI gadget, krb, License LGPL)
 
   @{b}UniButton@{ub}      (BOOPSI gadget, krb, License LGPL)
+
+  @{b}KClickTab@{ub}      (BOOPSI gadget, krb, License LGPL)
 
 @{u}Fonts@{uu}
 

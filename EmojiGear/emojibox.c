@@ -38,6 +38,8 @@
 #include <images/label.h>
 #include <proto/bevel.h>
 #include <images/bevel.h>
+#include <proto/string.h>
+#include <gadgets/string.h>
 
 #include <devices/inputevent.h>
 #include <intuition/gadgetclass.h>
@@ -59,6 +61,7 @@
 #include <proto/unibutton.h>
 
 #include "bdbprintf.h"
+#include "egkeys.h"
 #ifdef STATIC_UTF8RASTPORT
     #include "staticutf8rastport.h"
 #else
@@ -1295,32 +1298,26 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
     /* Default to EmojiGear's own mascot bird -- "\xF0\x9F\x90\xA6" U+1F426,
      * the same glyph used throughout the About text -- so the field and
      * its preview button aren't blank/space on first open. */
-    ebw->hexEditor = (Object *)NewObject(UNITEXTEDITOR_GetClass(), NULL,
-        GA_ID,                  (ULONG)GID_EMOJIBOX_HEXEDITOR,
-        ICA_TARGET,             (ULONG)TargetInstance,
-        UTED_KeyMessageMode,    UKM_Internal,
-        UTED_InternalRawKey_SendBack, TRUE,
-        UTED_BevelStyle,        BVS_FIELD,
-        UTED_URPDrawContext,    (ULONG)ebw->dc,
-        UTED_TextPen,           1UL,
-        UTED_BgPen,             0UL,
-        UTED_MaxDisplayLines,   1UL,
-        UTED_NoLineFeed,        TRUE,
-        UTED_WordWrap,          FALSE,
-        UTED_LeftMargin,        2,
-        UTED_TopMargin,         3,
-        UTED_BottomMargin,      1,
-        UTED_LineSpacing,       0,
-        UTED_Text,              (ULONG)"1F99C",
+    /* A plain string.gadget, as FriendSh3ep: a one line UniTextEditor here
+     * crashed on OS3.9. The hook type only accepts hexadecimal digits. */
+    ebw->hexEditor = (Object *)NewObject(STRING_GetClass(), NULL,
+        GA_ID,             (ULONG)GID_EMOJIBOX_HEXEDITOR,
+        GA_RelVerify,      TRUE,
+        GA_TabCycle,       TRUE,
+        ICA_TARGET,        (ULONG)TargetInstance,
+        STRINGA_HookType,  SHK_HEXIDECIMAL,
+        STRINGA_MaxChars,  7UL, /* 6 digits and the final 0 */
+        STRINGA_TextVal,   (ULONG)"1F99C",
         TAG_END);
+    if (!ebw->hexEditor) return FALSE;
 
+    /* no GA_Text: set before each opening, see EmojiBoxWindow_Open() */
     ebw->hexButton = (Object *)NewObject(UNIBUTTON_GetClass(), NULL,
         GA_ID,            (ULONG)GID_EMOJIBOX_HEXBUTTON,
         GA_RelVerify,     TRUE,
         ICA_TARGET,       (ULONG)TargetInstance,
         UBT_BevelStyle,   BVS_BUTTON,
         UBT_URPDrawContext, (ULONG)ebw->dc,
-        GA_Text,          (ULONG)"\xF0\x9F\xA6\x9C",
         TAG_END);
 
     /* Top bar: "Unicode Hex:" [editor] [preview/insert]  Set: [chooser] --
@@ -1462,10 +1459,11 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
         WA_Height, EBOXW_OPEN_H,
         WA_MinWidth,  EBOXW_MIN_W,
         WA_MinHeight, EBOXW_MIN_H,
-        WA_IDCMP,  IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_NEWSIZE | IDCMP_RAWKEY | IDCMP_VANILLAKEY,
+        WA_IDCMP,  IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_NEWSIZE | IDCMP_RAWKEY | EGKEYS_VANILLA_IDCMP,
         WA_Flags,  WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET |
                    WFLG_SIZEGADGET | WFLG_ACTIVATE | WFLG_SMART_REFRESH,
         WA_Title,  (ULONG)"Emoji Box",
+        EGKEYS_WINDOW_TAGS,
         WINDOW_ParentGroup, (ULONG)ebw->mainLayout,
         TAG_END);
 
@@ -1477,9 +1475,8 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
  * =========================================================================
  */
 
-/* Parses ebw->hexEditor's current text as a hex Unicode codepoint (an
- * optional "U+" or "0x"/"0X" prefix and surrounding whitespace are
- * allowed) and UTF-8 encodes it into outBuf (must be >= 5 bytes).
+/* Parses ebw->hexEditor's current text as a hex Unicode codepoint and
+ * UTF-8 encodes it into outBuf (must be >= 5 bytes).
  * Returns TRUE and fills outBuf with the encoded character on success;
  * returns FALSE and fills outBuf with a single space on failure (empty
  * field, unparsable text, a surrogate half, or a codepoint beyond
@@ -1487,7 +1484,6 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
 static BOOL EmojiBoxWindow_DecodeHex(EmojiBoxWindow *ebw, char *outBuf)
 {
     ULONG textPtr = 0;
-    char *text;
     const char *s;
     ULONG cp = 0;
     int i, n = 0;
@@ -1497,14 +1493,10 @@ static BOOL EmojiBoxWindow_DecodeHex(EmojiBoxWindow *ebw, char *outBuf)
     outBuf[1] = '\0';
 
     if (!ebw->hexEditor) return FALSE;
-    GetAttr(UTED_Text, ebw->hexEditor, &textPtr);
-    text = (char *)textPtr;
-    if (!text) return FALSE;
-
-    s = text;
-    while (*s == ' ' || *s == '\t') s++;
-    if ((s[0] == 'U' || s[0] == 'u') && s[1] == '+') s += 2;
-    else if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) s += 2;
+    /* this is the buffer of the gadget: read only, not to be freed */
+    GetAttr(STRINGA_TextVal, ebw->hexEditor, &textPtr);
+    s = (const char *)textPtr;
+    if (!s) return FALSE;
 
     for (i = 0; s[i] && n < 6; i++) {
         char c = s[i];
@@ -1516,12 +1508,7 @@ static BOOL EmojiBoxWindow_DecodeHex(EmojiBoxWindow *ebw, char *outBuf)
         cp = (cp << 4) | digit;
         n++;
     }
-    if (n > 0) {
-        while (s[i] == ' ' || s[i] == '\t') i++;
-        if (s[i] == '\0') valid = TRUE;
-    }
-
-    FreeVec(text);
+    if (n > 0 && s[i] == '\0') valid = TRUE;
 
     /* Reject surrogate halves (not valid standalone codepoints) and
      * anything beyond Unicode's own range. */
@@ -1582,13 +1569,6 @@ void EmojiBoxWindow_HandleBoopsiMessages(EmojiBoxWindow *ebw, ULONG sender_ID,
     switch (sender_ID) {
         case GID_EMOJIBOX_HEXEDITOR:
             EmojiBoxWindow_RefreshHexPreview(ebw);
-            /* Unlike other BOOPSI gadgets, UniTextEditor does not
-             * self-refresh when driven through this delayed
-             * TargetInstance/OM_UPDATE notification path -- it needs an
-             * explicit RefreshGadgets, same as egsearchbox.c does for its
-             * searchEditor/replaceEditor on every notification. */
-            if (ebw->hexEditor && ebw->window)
-                RefreshGadgets((struct Gadget *)ebw->hexEditor, ebw->window, NULL);
             break;
         default:
             break;
@@ -1628,6 +1608,9 @@ void EmojiBoxWindow_Open(EmojiBoxWindow *ebw)
                      TAG_END);
         }
 
+        /* here and not at creation, as FriendSh3ep (OS3.9) */
+        EmojiBoxWindow_RefreshHexPreview(ebw);
+
         ebw->window = (struct Window *)DoMethod(ebw->windowObj, WM_OPEN, NULL);
 
     }
@@ -1640,10 +1623,8 @@ void EmojiBoxWindow_Close(EmojiBoxWindow *ebw)
 {
     if (!ebw || !ebw->windowObj || !ebw->window) return;
 
-    GetAttr(WA_Left,   ebw->windowObj, (ULONG *)&ebw->left);
-    GetAttr(WA_Top,    ebw->windowObj, (ULONG *)&ebw->top);
-    GetAttr(WA_Width,  ebw->windowObj, (ULONG *)&ebw->width);
-    GetAttr(WA_Height, ebw->windowObj, (ULONG *)&ebw->height);
+    GetWindowObjPos(ebw->windowObj, ebw->window,
+                    &ebw->left, &ebw->top, &ebw->width, &ebw->height);
 
     DoMethod(ebw->windowObj, WM_CLOSE, NULL);
     ebw->window = NULL;
@@ -1661,7 +1642,7 @@ BOOL EmojiBoxWindow_HandleInput(EmojiBoxWindow *ebw)
 
 
 
-    while ((result = DoMethod(ebw->windowObj, WM_HANDLEINPUT, NULL))
+    while ((result = EgKeys_HandleInput(ebw->windowObj))
            != WMHI_LASTMSG)
     {
         switch (result & WMHI_CLASSMASK)
@@ -1674,7 +1655,7 @@ BOOL EmojiBoxWindow_HandleInput(EmojiBoxWindow *ebw)
             ULONG key = (result & 0x07f);
             ULONG isUp = (result & 0x080);
             ULONG qualifiers=0;
-            GetAttr(WINDOW_Qualifier,ebw->windowObj,&qualifiers);
+            qualifiers = EgKeys_GetQualifier(ebw->windowObj);
 
             /* keys managed at window level */
            // ULONG key = (result & WMHI_KEYMASK);
@@ -1693,7 +1674,7 @@ BOOL EmojiBoxWindow_HandleInput(EmojiBoxWindow *ebw)
         {
             ULONG key = (result & 0x00FF);
             ULONG qualifiers=0;
-            GetAttr(WINDOW_Qualifier,app->window_obj,&qualifiers);
+            qualifiers = EgKeys_GetQualifier(app->window_obj);
             //printf("vk:%08x q:%08x\n",key,qualifiers);
             /* Intuition already applied dead-key/shift composition;
              * the low byte is the final character in the keymap encoding. */
@@ -1767,6 +1748,9 @@ BOOL EmojiBoxWindow_HandleInput(EmojiBoxWindow *ebw)
                             (ULONG)emojiSets[newIdx].emojis,
                             TAG_END);
                 }
+            } else if (gadId == GID_EMOJIBOX_HEXEDITOR) {
+                /* Return or Tab in the hex field */
+                EmojiBoxWindow_RefreshHexPreview(ebw);
             } else if (gadId == GID_EMOJIBOX_HEXBUTTON) {
                 /* Insert the decoded Unicode Hex character, if any */
                 char utf8buf[8];

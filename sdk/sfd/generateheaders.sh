@@ -20,3 +20,8 @@
 /opt/amiga/bin/sfdc unibutton_lib.sfd --mode proto >../include/proto/unibutton.h
 /opt/amiga/bin/sfdc unibutton_lib.sfd --mode macros >../include/inline/unibutton.h
 /opt/amiga/bin/sfdc unibutton_lib.sfd --mode pragmas >../include/pragmas/unibutton_pragmas.h
+
+/opt/amiga/bin/sfdc kclicktab_lib.sfd --mode clib >../include/clib/kclicktab_protos.h
+/opt/amiga/bin/sfdc kclicktab_lib.sfd --mode proto >../include/proto/kclicktab.h
+/opt/amiga/bin/sfdc kclicktab_lib.sfd --mode macros >../include/inline/kclicktab.h
+/opt/amiga/bin/sfdc kclicktab_lib.sfd --mode pragmas >../include/pragmas/kclicktab_pragmas.h

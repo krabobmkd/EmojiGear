@@ -299,3 +299,12 @@ void ToolTypePrefs_Close()
         s_exename = NULL;
     }
 }
+
+/* window.class frees WINDOW_Icon along with the window (WINDOW_IconNoDispose
+ * only exists since V47), so it must never be AppDiskObject, which is freed by
+ * ToolTypePrefs_Close(). */
+struct DiskObject *ToolTypePrefs_NewAppIcon(void)
+{
+    if(!s_exename) return NULL;
+    return GetDiskObjectNew(s_exename);
+}

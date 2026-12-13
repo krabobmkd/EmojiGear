@@ -39,6 +39,7 @@
 #include <classes/requester.h>
 #include "compilers.h"
 #include "bdbprintf.h"
+#include "egkeys.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -343,13 +344,29 @@ void GenericOpenWindow(BoopsiMainWindow *mw,Object *window_obj,struct AppSetting
 extern void UpdatePensToCurrentMainScreen();
 
 
+void GetWindowObjPos(Object *window_obj, struct Window *window,
+                     LONG *left, LONG *top, LONG *width, LONG *height)
+{
+    if (EgKeys_IsOldOS())
+    {
+        if (!window) return;
+        *left   = window->LeftEdge;
+        *top    = window->TopEdge;
+        *width  = window->Width;
+        *height = window->Height;
+        return;
+    }
+    GetAttr(WA_Left,   window_obj, (ULONG *)left);
+    GetAttr(WA_Top,    window_obj, (ULONG *)top);
+    GetAttr(WA_Width,  window_obj, (ULONG *)width);
+    GetAttr(WA_Height, window_obj, (ULONG *)height);
+}
+
 void BMainWindow_GetWindowPos(struct BoopsiMainWindow *mw,Object *window_obj)
 {
     /* save window position if there is one */
-    GetAttr(WA_Top,window_obj,&mw->top);
-    GetAttr(WA_Left,window_obj,&mw->left);
-    GetAttr(WA_Width,window_obj,&mw->width);
-    GetAttr(WA_Height,window_obj,&mw->height);
+    GetWindowObjPos(window_obj, CurrentMainWindow,
+                    &mw->left, &mw->top, &mw->width, &mw->height);
     if(mw->width<128) mw->width=128;
     if(mw->height<64) mw->height=64;
 }

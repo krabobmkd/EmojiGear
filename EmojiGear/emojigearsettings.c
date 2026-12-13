@@ -37,7 +37,7 @@ static char *StrDup(const char *s)
 #define TT_MONOSPACE       "FORCEMONOSPACE"  /* "1" or "0", default 0              */
 #define TT_APPLYANSI       "APPLYANSI"       /* "1" or "0", default 0              */
 #define TT_ANTIALIAS       "ANTIALIAS"       /* "1" or "0", default 0              */
-#define TT_EMOJIQUALITY    "EMOJIQUALITY"    /* "1" or "0", default 0              */
+#define TT_EMOJIQUALITY    "EMOJIQUALITY"    /* EG_EMOJIQ_*, "0".."2", default 0   */
 #define TT_PRIMARYFONT     "PRIMARYFONT"     /* absolute path to .ttf/.otf file    */
 #define TT_FALLBACK1FONT   "FALLBACK1FONT"   /* absolute path to fallback font 1   */
 #define TT_FALLBACK2FONT   "FALLBACK2FONT"   /* absolute path to fallback font 2   */
@@ -183,9 +183,10 @@ void AppSettings_Load(AppSettings *as)
     val = ToolTypePrefs_Get(TT_ANTIALIAS);
     if (val && val[0] == '1') as->antialias = TRUE;
 
-    as->emojiQuality = FALSE;
+    as->emojiQuality = EG_EMOJIQ_LOW;
     val = ToolTypePrefs_Get(TT_EMOJIQUALITY);
-    if (val && val[0] == '1') as->emojiQuality = TRUE;
+    if (val && val[0] >= '0' && val[0] < '0' + EG_EMOJIQ_COUNT)
+        as->emojiQuality = val[0] - '0';
 
     as->primaryFontPath = NULL;
     val = ToolTypePrefs_Get(TT_PRIMARYFONT);
@@ -311,7 +312,12 @@ void AppSettings_Save(AppSettings *as)
     ToolTypePrefs_Set(TT_MONOSPACE,    as->monospace    ? "1" : "0");
     ToolTypePrefs_Set(TT_APPLYANSI,    as->applyAnsi    ? "1" : "0");
     ToolTypePrefs_Set(TT_ANTIALIAS,    as->antialias    ? "1" : "0");
-    ToolTypePrefs_Set(TT_EMOJIQUALITY, as->emojiQuality ? "1" : "0");
+    {
+        char quality[2];
+        quality[0] = (char)('0' + as->emojiQuality);
+        quality[1] = '\0';
+        ToolTypePrefs_Set(TT_EMOJIQUALITY, quality);
+    }
 
     if (as->primaryFontPath && as->primaryFontPath[0] != '\0')
         ToolTypePrefs_Set(TT_PRIMARYFONT, as->primaryFontPath);
@@ -376,10 +382,8 @@ void AppSettings_Save(AppSettings *as)
         LONG sl = app->searchBox.left, st = app->searchBox.top;
         LONG sw = app->searchBox.width, sh = app->searchBox.height;
         if (app->searchBox.window) {
-            GetAttr(WA_Left,   app->searchBox.windowObj, (ULONG *)&sl);
-            GetAttr(WA_Top,    app->searchBox.windowObj, (ULONG *)&st);
-            GetAttr(WA_Width,  app->searchBox.windowObj, (ULONG *)&sw);
-            GetAttr(WA_Height, app->searchBox.windowObj, (ULONG *)&sh);
+            GetWindowObjPos(app->searchBox.windowObj, app->searchBox.window,
+                            &sl, &st, &sw, &sh);
         }
         if (sw > 0) {
             char buf[32];
@@ -395,10 +399,8 @@ void AppSettings_Save(AppSettings *as)
         LONG el = app->emojiBoxWindow.left, et = app->emojiBoxWindow.top;
         LONG ew = app->emojiBoxWindow.width, eh = app->emojiBoxWindow.height;
         if (app->emojiBoxWindow.window) {
-            GetAttr(WA_Left,   app->emojiBoxWindow.windowObj, (ULONG *)&el);
-            GetAttr(WA_Top,    app->emojiBoxWindow.windowObj, (ULONG *)&et);
-            GetAttr(WA_Width,  app->emojiBoxWindow.windowObj, (ULONG *)&ew);
-            GetAttr(WA_Height, app->emojiBoxWindow.windowObj, (ULONG *)&eh);
+            GetWindowObjPos(app->emojiBoxWindow.windowObj, app->emojiBoxWindow.window,
+                            &el, &et, &ew, &eh);
         }
         if (ew > 0) {
             char buf[32];

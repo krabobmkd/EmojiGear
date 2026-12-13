@@ -26,6 +26,9 @@
 #include <proto/checkbox.h>
 #include <gadgets/checkbox.h>
 
+#include <proto/chooser.h>
+#include <gadgets/chooser.h>
+
 #include <proto/label.h>
 #include <images/label.h>
 
@@ -113,20 +116,26 @@ static Object *makeGetFileGadget(ULONG gadId, const char *initialPath)
 }
 
 /* ------------------------------------------------------------------ */
-/* Sync checkboxes to app->appSettings after a preset is applied      */
+/* Sync options to app->appSettings after a preset is applied      */
 /* ------------------------------------------------------------------ */
 
-static void syncCheckboxesToState(EgFontsView *pfv)
+static const ULONG emojiQualityMsgIds[EG_EMOJIQ_COUNT] = {
+    MSG_FONTSETTINGS_EMOJIQ_LOW,
+    MSG_FONTSETTINGS_EMOJIQ_SCALING,
+    MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+};
+
+static void syncOptionsToState(EgFontsView *pfv)
 {
     if (!pfv->window) return;
     SetAttrs((struct Gadget *)pfv->antialiasCheck,
                    GA_Selected, (ULONG)app->appSettings.antialias?1:0,
                    TAG_END);
-    SetAttrs((struct Gadget *)pfv->emojiQualityCheck,
-                   GA_Selected, (ULONG)app->appSettings.emojiQuality?1:0,
+    SetGadgetAttrs((struct Gadget *)pfv->emojiQualityChooser, pfv->window, NULL,
+                   CHOOSER_Active, (ULONG)app->appSettings.emojiQuality,
                    TAG_END);
     RefreshGList((struct Gadget *)pfv->antialiasCheck, pfv->window, NULL, 1);
-    RefreshGList((struct Gadget *)pfv->emojiQualityCheck, pfv->window, NULL, 1);
+    RefreshGList((struct Gadget *)pfv->emojiQualityChooser, pfv->window, NULL, 1);
 }
 static void syncFontPaths(EgFontsView *pfv)
 {
@@ -187,6 +196,7 @@ BOOL EgFontsView_Init(EgFontsView *pfv, const char *title)
     Object *fallback2Label;
     Object *fallback3Label;
     Object *emojiFontLabel;
+    int i;
 
     if (!pfv) return FALSE;
 
@@ -196,7 +206,7 @@ BOOL EgFontsView_Init(EgFontsView *pfv, const char *title)
   //  memset(&s_fontFilterHook, 0, sizeof(s_fontFilterHook));
   //  s_fontFilterHook.h_Entry = (ULONG(*)())fontFilterFunc;
 
-    /* --- Checkboxes --- */
+    /* --- Options --- */
     pfv->antialiasCheck = NewObject(CHECKBOX_GetClass(), NULL,
         GA_ID,        GAD_FONTS_ANTIALIAS,
         GA_RelVerify, TRUE,
@@ -208,12 +218,22 @@ BOOL EgFontsView_Init(EgFontsView *pfv, const char *title)
         LABEL_Text, (ULONG)LOC(MSG_FONTSETTINGS_ANTIALIAS),
         TAG_END);
 
-    pfv->emojiQualityCheck = NewObject(CHECKBOX_GetClass(), NULL,
-        GA_ID,        GAD_FONTS_EMOJIQUALITY,
-        GA_RelVerify, TRUE,
-        GA_Selected,  (ULONG)app->appSettings.emojiQuality,
+    NewList(&pfv->emojiQualityList);
+    for (i = 0; i < EG_EMOJIQ_COUNT; i++) {
+        struct Node *node = AllocChooserNode(
+            CNA_Text, (ULONG)LOC(emojiQualityMsgIds[i]), TAG_END);
+        pfv->emojiQualityNodes[i] = node;
+        if (node) AddTail(&pfv->emojiQualityList, node);
+    }
+
+    pfv->emojiQualityChooser = NewObject(CHOOSER_GetClass(), NULL,
+        GA_ID,          GAD_FONTS_EMOJIQUALITY,
+        GA_RelVerify,   TRUE,
+        CHOOSER_PopUp,  TRUE,
+        CHOOSER_Labels, (ULONG)&pfv->emojiQualityList,
+        CHOOSER_Active, (ULONG)app->appSettings.emojiQuality,
         TAG_END);
-    if (!pfv->emojiQualityCheck) return FALSE;
+    if (!pfv->emojiQualityChooser) return FALSE;
 
     emojiQualityLabel = NewObject(LABEL_GetClass(), NULL,
         LABEL_Text, (ULONG)LOC(MSG_FONTSETTINGS_EMOJIQUALITY),
@@ -233,7 +253,7 @@ BOOL EgFontsView_Init(EgFontsView *pfv, const char *title)
         CHILD_WeightedHeight, 0,
         CHILD_Label,          (ULONG)antialiasLabel,
 
-        LAYOUT_AddChild,      (ULONG)pfv->emojiQualityCheck,
+        LAYOUT_AddChild,      (ULONG)pfv->emojiQualityChooser,
         CHILD_WeightedWidth,  1,
         CHILD_WeightedHeight, 0,
         CHILD_Label,          (ULONG)emojiQualityLabel,
@@ -580,10 +600,12 @@ BOOL EgFontsView_HandleInput(EgFontsView *pfv)
                     UpdateEditorFontsFromSettings();
 
                 } else if (gadId == GAD_FONTS_EMOJIQUALITY) {
-                    ULONG checked = 0;
-                    GetAttr(GA_Selected, pfv->emojiQualityCheck, &checked);
-                    app->appSettings.emojiQuality = checked ? TRUE : FALSE;
-                    UpdateEditorFontsFromSettings();
+                    ULONG active = 0;
+                    GetAttr(CHOOSER_Active, pfv->emojiQualityChooser, &active);
+                    if (active < EG_EMOJIQ_COUNT) {
+                        app->appSettings.emojiQuality = (int)active;
+                        UpdateEditorFontsFromSettings();
+                    }
 
                 } else if (gadId == GAD_FONTS_PRIMARY_FONT) {
                     if (gfRequestFile(pfv->primaryFontGF, pfv->window))                    
@@ -662,9 +684,9 @@ BOOL EgFontsView_HandleInput(EgFontsView *pfv)
 
                 } else if (gadId == GAD_FONTS_PRESET_LOW) {
                     app->appSettings.antialias    = FALSE;
-                    app->appSettings.emojiQuality = FALSE;
+                    app->appSettings.emojiQuality = EG_EMOJIQ_LOW;
 
-                    syncCheckboxesToState(pfv);
+                    syncOptionsToState(pfv);
 
                     removeAllFonts();
                     app->appSettings.primaryFontPath = FontStrDup("LiberationSans-Regular.ttf");
@@ -674,8 +696,8 @@ BOOL EgFontsView_HandleInput(EgFontsView *pfv)
 
                 } else if (gadId == GAD_FONTS_PRESET_HQ) {
                     app->appSettings.antialias    = TRUE;
-                    app->appSettings.emojiQuality = TRUE;
-                    syncCheckboxesToState(pfv);
+                    app->appSettings.emojiQuality = EG_EMOJIQ_SCALING;
+                    syncOptionsToState(pfv);
 
                     removeAllFonts();
                     app->appSettings.primaryFontPath = FontStrDup("LiberationSans-Regular.ttf");
@@ -691,8 +713,8 @@ BOOL EgFontsView_HandleInput(EgFontsView *pfv)
 
                 } else if (gadId == GAD_FONTS_PRESET_MONO) {
                     app->appSettings.antialias    = TRUE;
-                    app->appSettings.emojiQuality = TRUE;
-                    syncCheckboxesToState(pfv);
+                    app->appSettings.emojiQuality = EG_EMOJIQ_SCALING;
+                    syncOptionsToState(pfv);
 
                     removeAllFonts();
                     app->appSettings.primaryFontPath = FontStrDup("UbuntuMono-Regular.ttf");
@@ -724,6 +746,7 @@ ULONG EgFontsView_GetSignalMask(EgFontsView *pfv)
 
 void EgFontsView_Dispose(EgFontsView *pfv)
 {
+    int i;
     if (!pfv) return;
 
     if (pfv->window) {
@@ -736,7 +759,7 @@ void EgFontsView_Dispose(EgFontsView *pfv)
         pfv->windowObj        = NULL;
         pfv->mainLayout       = NULL;
         pfv->antialiasCheck   = NULL;
-        pfv->emojiQualityCheck = NULL;
+        pfv->emojiQualityChooser = NULL;
         pfv->primaryFontGF    = NULL;
         pfv->fallback1FontGF  = NULL;
         pfv->fallback2FontGF  = NULL;
@@ -745,5 +768,13 @@ void EgFontsView_Dispose(EgFontsView *pfv)
         pfv->presetLowBtn     = NULL;
         pfv->presetHQBtn      = NULL;
         pfv->presetMonoBtn    = NULL;
+    }
+
+    /* after the chooser that uses them */
+    for (i = 0; i < EG_EMOJIQ_COUNT; i++) {
+        if (pfv->emojiQualityNodes[i]) {
+            FreeChooserNode(pfv->emojiQualityNodes[i]);
+            pfv->emojiQualityNodes[i] = NULL;
+        }
     }
 }

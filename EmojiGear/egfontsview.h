@@ -6,7 +6,7 @@
  *
  * Layout:
  *   Options group (horizontal):
- *     [ ] Antialias when possible    [ ] Emoji Quality scaling
+ *     [ ] Antialias when possible    Emoji quality: [chooser]
  *   Fonts group (vertical):
  *     Primary Font:    [path display........] [...]
  *     Fallback Font 1: [path display........] [...]
@@ -25,6 +25,8 @@
 #include <intuition/classusr.h>
 #include <intuition/intuition.h>
 
+#include "emojigearsettings.h"
+
 typedef struct EgFontsView
 {
     Object        *windowObj;        /* BOOPSI window object (persistent) */
@@ -34,7 +36,9 @@ typedef struct EgFontsView
 
     /* Options group */
     Object        *antialiasCheck;
-    Object        *emojiQualityCheck;
+    Object        *emojiQualityChooser;   /* index = EG_EMOJIQ_* */
+    struct List    emojiQualityList;
+    struct Node   *emojiQualityNodes[EG_EMOJIQ_COUNT];
 
     /* Font path getfile gadgets */
     Object        *primaryFontGF;

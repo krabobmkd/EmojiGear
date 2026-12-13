@@ -258,6 +258,8 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                                   TAG_END);
         if (!psv->bgColorPalette) return FALSE;
 
+        /* getcolor.gadget doesn't exist on OS3.9: then only the palette */
+        if (GetColorBase)
         psv->bgColorGetColor = (Object *)NewObject(GETCOLOR_GetClass(), NULL,
                                   GA_ID,            GAD_SETTINGS_EDITORBGCOLOR,
                                   GA_RelVerify,      TRUE,
@@ -266,13 +268,14 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                                   GETCOLOR_Color,    app->appSettings.editorBgColor,
                                   GETCOLOR_TitleText,(ULONG)LOC(MSG_SETTINGS_EDITORBGCOLOR),
                                   TAG_END);
-        if (!psv->bgColorGetColor) return FALSE;
+        if (GetColorBase && !psv->bgColorGetColor) return FALSE;
 
         bgColorRow = NewObject(LAYOUT_GetClass(), NULL,
                           LAYOUT_Orientation,  LAYOUT_ORIENT_HORIZ,
                           LAYOUT_AddChild,     (ULONG)psv->bgColorPalette,
                           CHILD_WeightedWidth, 1,
-                          LAYOUT_AddChild,     (ULONG)psv->bgColorGetColor,
+                          psv->bgColorGetColor ? LAYOUT_AddChild : TAG_END,
+                                               (ULONG)psv->bgColorGetColor,
                           CHILD_WeightedWidth, 0,
                           TAG_END);
         if (!bgColorRow) return FALSE;
@@ -285,6 +288,7 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                                    TAG_END);
         if (!psv->penColorPalette) return FALSE;
 
+        if (GetColorBase)
         psv->penColorGetColor = (Object *)NewObject(GETCOLOR_GetClass(), NULL,
                                    GA_ID,            GAD_SETTINGS_EDITORPENCOLOR,
                                    GA_RelVerify,      TRUE,
@@ -293,13 +297,14 @@ BOOL EgSettingsView_Init(EgSettingsView *psv, const char *title)
                                    GETCOLOR_Color,    app->appSettings.editorPenColor,
                                    GETCOLOR_TitleText,(ULONG)LOC(MSG_SETTINGS_EDITORPENCOLOR),
                                    TAG_END);
-        if (!psv->penColorGetColor) return FALSE;
+        if (GetColorBase && !psv->penColorGetColor) return FALSE;
 
         penColorRow = NewObject(LAYOUT_GetClass(), NULL,
                           LAYOUT_Orientation,  LAYOUT_ORIENT_HORIZ,
                           LAYOUT_AddChild,     (ULONG)psv->penColorPalette,
                           CHILD_WeightedWidth, 1,
-                          LAYOUT_AddChild,     (ULONG)psv->penColorGetColor,
+                          psv->penColorGetColor ? LAYOUT_AddChild : TAG_END,
+                                               (ULONG)psv->penColorGetColor,
                           CHILD_WeightedWidth, 0,
                           TAG_END);
         if (!penColorRow) return FALSE;

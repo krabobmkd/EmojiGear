@@ -189,7 +189,13 @@ static const char *defaultStrings[MSG_COUNT] = {
     /* MSG_FONTSETTINGS_ANTIALIAS */
     "Antialias when possible",
     /* MSG_FONTSETTINGS_EMOJIQUALITY */
-    "Emoji Quality scaling",
+    "Emoji quality",
+    /* MSG_FONTSETTINGS_EMOJIQ_LOW */
+    "Low",
+    /* MSG_FONTSETTINGS_EMOJIQ_SCALING */
+    "Better scaling",
+    /* MSG_FONTSETTINGS_EMOJIQ_FULLBLEND */
+    "Better & Full blend",
     /* MSG_FONTSETTINGS_OPTIONS_GROUP */
     "Options",
     /* MSG_FONTSETTINGS_FONTS_GROUP */

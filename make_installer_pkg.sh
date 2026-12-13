@@ -40,12 +40,14 @@ check_file() {
 check_file "$BUILD/libutf8rastport/utf8rastport.library"
 check_file "$BUILD/UniButtonGadget/unibutton.gadget"
 check_file "$BUILD/UniTextEditorGadget/unitexteditor.gadget"
+check_file "$BUILD/KClickTabGadget/kclicktab.gadget"
 check_file "$BUILD/EmojiGear"
 check_file "$BUILD/MUImojiGear/MUImojiGear"
 check_file "$SCRIPT_DIR/MUImojiGear/MUImojiGear.info"
 check_file "$BUILD/examples/testMUIUniTextEditor"
 check_file "$BUILD/examples/TestUtf8DrawText"
 check_file "$BUILD/examples/testunibutton"
+check_file "$BUILD/examples/testkclicktab"
 check_file "$SRC/EmojiGearL.info"
 check_file "$SRC/EmojiGearH.info"
 check_file "$SCRIPT_DIR/LICENSE"
@@ -79,6 +81,7 @@ echo "Copying shared components..."
 cp "$BUILD/libutf8rastport/utf8rastport.library"    "$PKG/bin/utf8rastport.library"
 cp "$BUILD/UniButtonGadget/unibutton.gadget"        "$PKG/bin/unibutton.gadget"
 cp "$BUILD/UniTextEditorGadget/unitexteditor.gadget" "$PKG/bin/unitexteditor.gadget"
+cp "$BUILD/KClickTabGadget/kclicktab.gadget"        "$PKG/bin/kclicktab.gadget"
 
 # ---------------------------------------------------------------------------
 # Application binaries and icons
@@ -146,6 +149,7 @@ mkdir -p "$PKG/sdk/examples"
 cp "$BUILD/examples/testMUIUniTextEditor" "$PKG/sdk/examples/testMUIUniTextEditor"
 cp "$BUILD/examples/TestUtf8DrawText"     "$PKG/sdk/examples/TestUtf8DrawText"
 cp "$BUILD/examples/testunibutton"        "$PKG/sdk/examples/testunibutton"
+cp "$BUILD/examples/testkclicktab"        "$PKG/sdk/examples/testkclicktab"
 # Only built when the ogles2.library SDK is found (see sdk/examples/CMakeLists.txt).
 if [ -f "$BUILD/examples/testogles2christmas" ]; then
     cp "$BUILD/examples/testogles2christmas" "$PKG/sdk/examples/testogles2christmas"

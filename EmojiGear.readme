@@ -2,11 +2,39 @@ Short:        UTF-8/Unicode text editor+Emoji+gadgets
 Author:       krabobmkd
 Uploader:     victorien.ferry@free.fr
 Type:         text/edit
-Version:      6.1
+Version:      7.1
 Architecture: m68k-amigaos >= 3.0
-Requires:     68020, better with OS 3.2.x, 8 MB Fast RAM
+Requires:     68020, OS 3.9 or better OS 3.2.x, 8 MB Fast RAM
 Replaces:     text/edit/EmojiGear*
 
+
+------------------------- Version 7.1
+
+ EmojiGear now runs on AmigaOS 3.9, and still on OS 3.2.x.
+ (until now only MUImojiGear did)
+
+  - New kclicktab.gadget, installed with the others: a tab bar that works on
+     OS3.9 and OS3.2, with the same tags as clicktab.gadget. When there is not
+     enough room for all the tabs, the other ones are in a chooser.
+     Developers: it is in the SDK, with an autodoc and an example.
+
+  - Font settings: "Emoji quality" now has 3 values: "Low", "Better scaling",
+     and "Better & Full blend", which blends emoji edges exactly with the
+     background on 16/24/32 bit screens.
+
+  - Emoji Box: the "Unicode Hex" field is now a standard string gadget, that
+     only accepts hexadecimal digits: type 1F99C, not U+1F99C.
+
+  - The icon used when iconifying was freed twice when quitting. Corrected.
+
+  On OS3.9:
+  - The Settings window only has palettes to choose colours, because
+     getcolor.gadget doesn't exist there.
+  - The layers.library bug of OS3.9 is still there, so save your work often.
+     OS3.2 is still the recommended version.
+
+  As always: before using the installer, quit EmojiGear and other Apps that
+  use its libs, and do "avail flush", or install after a reboot.
 
 ------------------------- Version 6.1
 
@@ -184,7 +212,7 @@ Replaces:     text/edit/EmojiGear*
 
 --------------------------
 
-EmojiGear is a UTF-8 Unicode text editor for AmigaOS 3.2.x (68020+).
+EmojiGear is a UTF-8 Unicode text editor for AmigaOS 3.9 and 3.2.x (68020+).
 It renders TrueType/OpenType fonts and displays full-colour Emoji
 on any Amiga video mode, native or RTG, indexed or true colour.
 Font settings allow you to manage a list of cascading fonts, so you
@@ -203,13 +231,14 @@ and display and convert any modern text correctly.
   - Settings saved in icon tooltypes
   - Many corrections and improvements since the first release
 
-Beyond the editor, the package installs three reusable Amiga components
+Beyond the editor, the package installs four reusable Amiga components
 that any developer can open from their own application:
   utf8rastport.library  -- FreeType 2 Unicode rendering on any RastPort,
                           with font fallback chains and colour Emoji.
   unitexteditor.gadget  -- the full editor as a BOOPSI gadget class,
                           embeddable in any application window.
   unibutton.gadget      -- a push-button gadget with Unicode/Emoji labels.
+  kclicktab.gadget      -- a tab bar, usable in place of clicktab.gadget.
 
   SDK, developer docs and examples are optionally installed,
   with examples for MUI integration, and for library and gadget use.
@@ -228,6 +257,7 @@ LICENSE AND CREDITS
        embedding FreeType2, libpng and zlib
   UniTextEditor  (BOOPSI gadget, krb, License LGPL)
   UniButton      (BOOPSI gadget, krb, License LGPL)
+  KClickTab      (BOOPSI gadget, krb, License LGPL)
 
  This app installs those fonts, you may install other ones:
 
