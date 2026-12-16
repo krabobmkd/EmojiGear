@@ -136,6 +136,23 @@ static void erase(struct RastPort *rp, const UWORD *pens, WORD x1, WORD y1, WORD
         EraseRect(rp, x1, y1, x2, y2);
 }
 
+/* Erase with a backfill hook given by the application or layout.gadget.
+ * The layer must be locked. NULL hook: the one of the layer. */
+void kct_erase_hook(struct RastPort *rp, const UWORD *pens, struct Hook *hook,
+                    WORD x1, WORD y1, WORD x2, WORD y2)
+{
+    struct Hook *oldHook = NULL;
+    BOOL         installed = FALSE;
+
+    if (rp->Layer && hook != LAYERS_BACKFILL && hook != LAYERS_NOBACKFILL)
+    {
+        oldHook   = InstallLayerHook(rp->Layer, hook);
+        installed = TRUE;
+    }
+    erase(rp, pens, x1, y1, x2, y2);
+    if (installed) InstallLayerHook(rp->Layer, oldHook);
+}
+
 /* Draw the user's background everywhere there is no tab: between tabs, above
  * those that are not selected, and around their cut corners. The inside of
  * the tabs is not touched, so it doesn't blink.
@@ -209,7 +226,8 @@ static void draw_close(KClickTabData *inst, struct RastPort *rp, struct DrawInfo
 }
 
 static void draw_tab(KClickTabData *inst, struct RastPort *rp, struct DrawInfo *dri,
-                     const UWORD *pens, struct Gadget *g, WORD index, BOOL selected)
+                     const UWORD *pens, struct Gadget *g, WORD index, BOOL selected,
+                     WORD barBottom)
 {
     const struct KBevel *b = &inst->bevel;
     struct KTab  *tab    = &inst->set->tabs[index];
@@ -217,7 +235,7 @@ static void draw_tab(KClickTabData *inst, struct RastPort *rp, struct DrawInfo *
     WORD          left   = g->LeftEdge + tab->x;
     WORD          right  = left + tab->w - 1;
     WORD          top    = g->TopEdge;
-    WORD          bottom = g->TopEdge + g->Height - 1;
+    WORD          bottom = barBottom;
     WORD          baseY  = bottom - b->topN + 1;        /* of the base line */
     WORD          itemY, itemH, x, end, closeX, i;
     UWORD         labelPen;
@@ -310,7 +328,7 @@ void kct_render(Class *cl, Object *o, struct GadgetInfo *gi,
     struct TextFont *oldFont = rp->Font;
     BOOL             showChooser;
     WORD             i, selected, left, right, bottom, baseY;
-    WORD             gapL, gapR;
+    WORD             gapL, gapR, barBottom;
 
     /* before taking locks: it uses another object */
     kct_update_bevel(inst, gi);
@@ -327,6 +345,8 @@ void kct_render(Class *cl, Object *o, struct GadgetInfo *gi,
 
     kct_measure(inst, gi, rp);
     if (inst->placedW != g->Width) kct_place_tabs(inst, g->Width);
+    /* with a page, the bar is only the top of the gadget */
+    barBottom = g->TopEdge + KCT_BAR_H(inst, g) - 1;
 
     showChooser = (inst->overflow && inst->chooser && g->Width >= KCT_CHOOSERW) ? TRUE : FALSE;
 
@@ -340,7 +360,7 @@ void kct_render(Class *cl, Object *o, struct GadgetInfo *gi,
     /* when the chooser is not redrawn, do not erase it */
     if (showChooser && !full) right -= KCT_CHOOSERW;
 
-    baseY = bottom - inst->bevel.topN + 1;
+    baseY = barBottom - inst->bevel.topN + 1;
     draw_background(inst, rp, pens, g, selected, right, baseY - 1);
     /* base line, like the top border of what is under the bar. It is
      * interrupted by the selected tab, from gapL to gapR. */
@@ -362,7 +382,26 @@ void kct_render(Class *cl, Object *o, struct GadgetInfo *gi,
     if (inst->set)
         for (i = 0; i < inst->set->count; i++)
             if (inst->set->tabs[i].w > 0)
-                draw_tab(inst, rp, dri, pens, g, i, (BOOL)(i == selected));
+                draw_tab(inst, rp, dri, pens, g, i, (BOOL)(i == selected), barBottom);
+
+    /* Frame of the page: the base line is its top, add the sides and the
+     * bottom, like the border of a button. The page fills the inside. */
+    if (inst->page && inst->pageBorder && full && bottom > barBottom)
+    {
+        const struct KBevel *b = &inst->bevel;
+        for (i = 0; i < b->sideN; i++)
+        {
+            SetAPen(rp, b->left[i]);
+            draw_line(rp, left + i, barBottom + 1, left + i, bottom - i);
+            SetAPen(rp, b->right[i]);
+            draw_line(rp, right - i, barBottom + 1, right - i, bottom - i);
+        }
+        for (i = 0; i < b->topN; i++)
+        {
+            SetAPen(rp, b->right[i < b->sideN ? i : b->sideN - 1]);
+            draw_line(rp, left + i + 1, bottom - i, right - i, bottom - i);
+        }
+    }
 
     if (oldFont) SetFont(rp, oldFont);
 
@@ -414,6 +453,7 @@ ULONG KClickTab_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
     ReleaseSemaphore(&inst->sem);
 
     kct_chooser_place(cl, o, msg->gpl_GInfo, msg->gpl_Initial, TRUE);
+    kct_page_layout(cl, o, msg->gpl_GInfo, msg->gpl_Initial);
     return result;
 }
 
@@ -466,5 +506,7 @@ ULONG KClickTab_OnDomain(Class *cl, Object *o, struct gpDomain *msg)
             msg->gpd_Domain.Width = (WORD)total;
             break;
     }
+    /* the page under the bar, if any */
+    kct_page_domain(cl, o, msg, h);
     return DoSuperMethodA(cl, o, (Msg)msg);
 }

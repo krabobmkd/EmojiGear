@@ -3,31 +3,21 @@
 /*
  * kclicktab.h - public API for kclicktab.gadget
  *
- * A tab bar BOOPSI gadget, replacement for the OS3.2 clicktab.gadget (v47)
- * that also works with OS3.5/OS3.9.
+ * A tab bar BOOPSI gadget, with optional close buttons, a drop-down list of
+ * all tabs when they do not fit, and an optional embedded page group.
  *
- * It deliberately uses the very same attributes (CLICKTAB_xxx for the gadget,
- * TNA_xxx for the tab nodes) with the same values as <gadgets/clicktab.h>.
- * The library functions also have the same offsets and registers, so there
- * are two ways to use it:
+ * Its attributes are CLICKTAB_xxx for the gadget and TNA_xxx for the tab
+ * nodes, defined in <gadgets/clicktab.h>, included here.
  *
- *  1. Keep all the source code as it is for clicktab.gadget, and just change
- *     the name of the library opened:
- *       ClickTabBase = OpenLibrary("gadgets/kclicktab.gadget", 6);
+ * Use <proto/kclicktab.h>, KClickTabBase, KCLICKTAB_GetClass(),
+ * AllocKClickTabNode()... Tab nodes must come from AllocKClickTabNode().
  *
- *  2. Use <proto/kclicktab.h>, KClickTabBase, KCLICKTAB_GetClass(),
- *     AllocKClickTabNode()... so both classes can be used by one program.
- *
- * Never mix nodes of one class with gadgets of the other: the node structures
- * are private and different.
- *
- * See sdk/autodocs/kclicktab_gc.doc for what is different from clicktab.gadget.
+ * See sdk/autodocs/kclicktab_gc.doc.
  */
 
 #include <gadgets/clicktab.h>
 
-/* The OS3.5/OS3.9 NDK clicktab.h stops at TNA_Disabled and
- * CLICKTAB_PageGroupBackFill. Complete it with the OS3.2 (v47) values. */
+/* Some versions of <gadgets/clicktab.h> do not define all of these. */
 
 #ifndef TNA_CloseGadget
 #define TNA_CloseGadget             (TNA_Dummy+13)

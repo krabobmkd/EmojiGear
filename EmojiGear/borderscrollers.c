@@ -153,8 +153,9 @@ int BorderScroll_Init(sGtBorderScroll *borderScroll,  struct DrawInfo  *drawInfo
             GetAttr(IA_Width,  borderScroll->lArrowImg, (ULONG *)&lw);
             GetAttr(IA_Height, borderScroll->lArrowImg, (ULONG *)&lh);
         }
+        /* GetAttr(GA_Width/GA_Height) fails on OS3.9: read the struct Gadget */
         if (borderScroll->rArrowBtn)
-            GetAttr(GA_Width, borderScroll->rArrowBtn, (ULONG *)&rw);
+            rw = borderScroll->rArrowBtn->Width;
 
         borderScroll->lArrowBtn = (struct Gadget *)NewObject(NULL, BUTTONGCLASS,
             GA_Previous,      borderScroll->rArrowBtn,
@@ -175,11 +176,11 @@ int BorderScroll_Init(sGtBorderScroll *borderScroll,  struct DrawInfo  *drawInfo
     /* ---- Horizontal prop gadget (bottom border) ---- */
     {
         LONG rw = arrowW, lw = arrowW;
-        if (borderScroll->rArrowBtn) GetAttr(GA_Width, borderScroll->rArrowBtn, (ULONG *)&rw);
-        if (borderScroll->lArrowBtn) GetAttr(GA_Width, borderScroll->lArrowBtn, (ULONG *)&lw);
+        if (borderScroll->rArrowBtn) rw = borderScroll->rArrowBtn->Width;
+        if (borderScroll->lArrowBtn) lw = borderScroll->lArrowBtn->Width;
         {
             LONG ph = arrowH;
-            if (borderScroll->lArrowBtn) GetAttr(GA_Height, borderScroll->lArrowBtn, (ULONG *)&ph);
+            if (borderScroll->lArrowBtn) ph = borderScroll->lArrowBtn->Height;
 
             borderScroll->xprop = (struct Gadget *)NewObject(NULL, PROPGCLASS,
                 GA_Previous,      borderScroll->lArrowBtn,

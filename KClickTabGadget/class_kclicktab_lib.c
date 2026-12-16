@@ -15,7 +15,7 @@ struct Library       *ChooserBase   = NULL;
 struct Library       *BevelBase     = NULL;
 
 /* must be the same numbers as VERSION/REVISION in libinit.s */
-const char VersionString[] = "kclicktab.gadget 6.1 (" __DATE__ ")";
+const char VersionString[] = "kclicktab.gadget 44.1 (" __DATE__ ")";
 const char Lib_ID[]        = "kclicktab.gadget";
 
 Class *KClickTabClass = NULL;

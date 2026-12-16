@@ -32,7 +32,7 @@ kclicktab.gadget/--datasheet--               kclicktab.gadget/--datasheet--
         values. Library functions have the same offsets and registers. So
         with no other change to a program using <proto/clicktab.h>:
 
-          ClickTabBase = OpenLibrary("gadgets/kclicktab.gadget", 6);
+          ClickTabBase = OpenLibrary("gadgets/kclicktab.gadget", 44);
 
         To use both classes in the same program, use <proto/kclicktab.h>,
         KClickTabBase and the functions documented here. Do not give nodes
@@ -42,11 +42,10 @@ kclicktab.gadget/--datasheet--               kclicktab.gadget/--datasheet--
         OS3.2 attributes that are missing in the OS3.5/OS3.9 version of it.
 
     DIFFERENCES WITH clicktab.gadget
-        - CLICKTAB_PageGroup, CLICKTAB_PageGroupBackFill and
-          CLICKTAB_PageGroupBorder are not supported: there is no embedded
-          page. The tag is ignored and the page object is NOT disposed. Put
-          a page.gadget under the bar in a layout, and set PAGE_Current when
-          CLICKTAB_Current changes.
+        - CLICKTAB_PageGroupBackFill is only used for the page, the
+          selected tab keeps the color of buttons.
+        - When CLICKTAB_PageGroup replaces a page group, the old one is not
+          disposed: it belongs to the application again.
         - All tabs with TNA_CloseGadget show their close button, not only
           the current one. So always use CLICKTAB_NodeClosed to know which
           tab to close.
@@ -114,6 +113,30 @@ kclicktab.gadget/--datasheet--               kclicktab.gadget/--datasheet--
 
         CLICKTAB_ClosePlacement (ULONG) -- [IS]
             PLACECLOSE_LEFT (default) or PLACECLOSE_RIGHT.
+
+        CLICKTAB_PageGroup (Object *) -- [ISG] (V44)
+            A page.gadget object (PAGE_GetClass() of layout.gadget, also on
+            OS3.5/OS3.9) to embed under the bar, like with clicktab.gadget.
+            The gadget box then covers the bar and the page, which is in a
+            frame continuing the base line of the bar. The page is disposed
+            with the gadget.
+            When the current tab changes, by the user or with OM_SET, the
+            page gets PAGE_Current set to the TNA_Number of the tab, then is
+            laid out and drawn again. So page n must be the one of the tab
+            numbered n. With OM_SET and no GadgetInfo (SetAttrs()), only
+            PAGE_Current is set: refresh the window after.
+            GADGETUPs of the gadgets in the page are reported with their own
+            GA_ID. Set this attribute before the window opens, or call
+            RethinkLayout() after.
+            See sdk/examples/testkclicktabpages.c.
+
+        CLICKTAB_PageGroupBorder (BOOL) -- [ISG] (V44)
+            Draw the frame around the page. Default: TRUE.
+
+        CLICKTAB_PageGroupBackFill (struct Hook *) -- [ISG] (V44)
+            Backfill hook of the page: given to it as GA_BackFill, and used
+            to erase it when it changes. Default: NULL, the GA_BackFill of
+            the gadget is used.
 
         CLICKTAB_NodeClosed (struct Node *) -- [GN]
         CLICKTAB_Closed (LONG) -- [G]

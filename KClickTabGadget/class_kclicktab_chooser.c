@@ -145,7 +145,8 @@ void kct_chooser_place(Class *cl, Object *o, struct GadgetInfo *gi,
     box.Left   = g->LeftEdge + g->Width - KCT_CHOOSERW;
     box.Top    = g->TopEdge;
     box.Width  = KCT_CHOOSERW;
-    box.Height = g->Height - inst->bevel.topN - 1; /* not over the base line */
+    /* not over the base line, nor the page */
+    box.Height = KCT_BAR_H(inst, g) - inst->bevel.topN - 1;
 
     if (!force && memcmp(&box, &inst->chooserBox, sizeof(box)) == 0) return;
 

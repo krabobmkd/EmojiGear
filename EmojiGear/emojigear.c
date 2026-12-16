@@ -1166,7 +1166,7 @@ int main(int argc, char **argv)
                             ULONG scrollLeft = 0, maxWidth = 0, visible = 1, step = 16;
                             GetAttr(UTED_ScrollLeft,   app->textEditorObj, &scrollLeft);
                             GetAttr(UTED_MaxLineWidth, app->textEditorObj, &maxWidth);
-                            GetAttr(GA_Width,          app->textEditorObj, &visible);
+                            visible = ((struct Gadget *)app->textEditorObj)->Width; /* GetAttr(GA_Width) fails on OS3.9 */
                             if (visible < 1) visible = 1;
                             if (maxWidth > visible && scrollLeft + step < maxWidth - visible)
                                 scrollLeft += step;
@@ -1430,7 +1430,7 @@ void SyncHScroller(void)
     if (!xprop || !app->textEditorObj || !CurrentMainWindow) return;
     GetAttr(UTED_ScrollLeft,   app->textEditorObj, &scrollLeft);
     GetAttr(UTED_MaxLineWidth, app->textEditorObj, &maxWidth);
-    GetAttr(GA_Width,          app->textEditorObj, &visible);
+    visible = ((struct Gadget *)app->textEditorObj)->Width; /* GetAttr(GA_Width) fails on OS3.9 */
     if (visible < 1) visible = 1;
     if (maxWidth < visible) maxWidth = visible;
     SetGadgetAttrs(xprop, CurrentMainWindow, NULL,

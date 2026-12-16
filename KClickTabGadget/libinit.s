@@ -54,7 +54,7 @@ _LVORemove     EQU   -252
    LABEL ClassLib_SIZEOF
 
 ; important must be the same as in c ...
-VERSION		EQU	6
+VERSION		EQU	44
 REVISION	EQU	1
 
 CALL	MACRO

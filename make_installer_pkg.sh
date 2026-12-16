@@ -48,6 +48,7 @@ check_file "$BUILD/examples/testMUIUniTextEditor"
 check_file "$BUILD/examples/TestUtf8DrawText"
 check_file "$BUILD/examples/testunibutton"
 check_file "$BUILD/examples/testkclicktab"
+check_file "$BUILD/examples/testkclicktabpages"
 check_file "$SRC/EmojiGearL.info"
 check_file "$SRC/EmojiGearH.info"
 check_file "$SCRIPT_DIR/LICENSE"
@@ -161,6 +162,7 @@ cp "$BUILD/examples/testMUIUniTextEditor" "$PKG/sdk/examples/testMUIUniTextEdito
 cp "$BUILD/examples/TestUtf8DrawText"     "$PKG/sdk/examples/TestUtf8DrawText"
 cp "$BUILD/examples/testunibutton"        "$PKG/sdk/examples/testunibutton"
 cp "$BUILD/examples/testkclicktab"        "$PKG/sdk/examples/testkclicktab"
+cp "$BUILD/examples/testkclicktabpages"   "$PKG/sdk/examples/testkclicktabpages"
 # Only built when the ogles2.library SDK is found (see sdk/examples/CMakeLists.txt).
 if [ -f "$BUILD/examples/testogles2christmas" ]; then
     cp "$BUILD/examples/testogles2christmas" "$PKG/sdk/examples/testogles2christmas"

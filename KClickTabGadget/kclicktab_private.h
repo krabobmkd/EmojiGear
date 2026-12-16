@@ -43,6 +43,9 @@
 #ifndef GM_QUERYHOVERED
 #define GM_QUERYHOVERED     (15)
 #endif
+#ifndef GM_HANDLESCROLL
+#define GM_HANDLESCROLL     (14)
+#endif
 
 /* =========================================================================
  * Geometry, in pixels
@@ -188,7 +191,31 @@ typedef struct KClickTabData {
     BOOL             chooserStale;      /* labels changed while it was active */
     LONG             chooserTerm;
     struct IBox      chooserBox;    /* last one given to it. Width 0: never done */
+
+    /* CLICKTAB_PageGroup: a page.gadget under the bar, inside a frame.
+     * See class_kclicktab_page.c */
+    Object          *page;
+    Object          *layoutParent;  /* LAYOUT_Parent, given to the page too */
+    struct Hook     *pageBackFill;  /* CLICKTAB_PageGroupBackFill, or NULL */
+    BOOL             pageBorder;    /* CLICKTAB_PageGroupBorder */
+    BOOL             pageActive;    /* mouse input is forwarded to it */
+    BOOL             pageInactivePending; /* it must receive GM_GOINACTIVE */
+    BOOL             pageKeyActive; /* last GM_KEYTEST hit was for it */
+    BOOL             pageHovered;   /* last GM_HELPTEST was over it */
+    LONG             pageShown;     /* last PAGE_Current given, -1: none yet */
+    ULONG            pageLaidOut;   /* bit n: page n had GM_LAYOUT since the
+                                     * last initial one */
+    struct IBox      pageBox;       /* last one given to it. Width 0: none */
+    /* Our own GA_ID. G(o)->GadgetID becomes the one of a gadget of the page
+     * when that one sends a GADGETUP, for layout.gadget to report it. */
+    UWORD            ownID;
 } KClickTabData;
+
+/* Height of the bar: all the gadget, or its top only if there is a page.
+ * itemH must have been measured. */
+#define KCT_BAR_H(inst, g) ((inst)->page ? \
+    (((inst)->itemH + KCT_EXTRAH(inst)) < (g)->Height ? \
+     ((inst)->itemH + KCT_EXTRAH(inst)) : (g)->Height) : (g)->Height)
 
 #define KCT_DATA(cl, o)  ((KClickTabData *)INST_DATA((cl), (o)))
 #define G(o)             ((struct Gadget *)(o))
@@ -247,5 +274,23 @@ void  kct_chooser_forward(KClickTabData *inst, ULONG tag, ULONG data);
 void  kct_chooser_place  (Class *cl, Object *o, struct GadgetInfo *gi, ULONG initial, BOOL force);
 void  kct_chooser_dispose(KClickTabData *inst);
 ULONG kct_chooser_input  (Class *cl, Object *o, struct gpInput *msg, WORD *pickedIndex);
+
+/* class_kclicktab_render.c, also for the page */
+void  kct_erase_hook(struct RastPort *rp, const UWORD *pens, struct Hook *hook,
+                     WORD x1, WORD y1, WORD x2, WORD y2);
+
+/* class_kclicktab_page.c : never call with inst->sem owned */
+void  kct_page_set     (Class *cl, Object *o, Object *page);
+void  kct_page_forward (KClickTabData *inst, ULONG tag, ULONG data);
+void  kct_page_sync    (Class *cl, Object *o, struct GadgetInfo *gi);
+void  kct_page_domain  (Class *cl, Object *o, struct gpDomain *msg, WORD barH);
+void  kct_page_layout  (Class *cl, Object *o, struct GadgetInfo *gi, ULONG initial);
+void  kct_page_render  (Class *cl, Object *o, struct GadgetInfo *gi,
+                        struct RastPort *rp, ULONG redraw);
+BOOL  kct_page_at      (Class *cl, Object *o, WORD my);
+ULONG kct_page_input   (Class *cl, Object *o, struct gpInput *msg);
+void  kct_page_inactive(Class *cl, Object *o, struct gpGoInactive *msg);
+ULONG KClickTab_OnHitTest (Class *cl, Object *o, struct gpHitTest *msg);
+ULONG KClickTab_OnPageMethod(Class *cl, Object *o, Msg msg);
 
 #endif /* KCLICKTAB_PRIVATE_H */

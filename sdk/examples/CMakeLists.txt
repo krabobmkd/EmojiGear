@@ -39,6 +39,13 @@ target_include_directories(testkclicktab PUBLIC
 )
 target_compile_options(testkclicktab PRIVATE ${AMIGA_COMPILER_OPTIONS} )
 
+add_executable(testkclicktabpages testkclicktabpages.c)
+target_include_directories(testkclicktabpages PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+target_compile_options(testkclicktabpages PRIVATE ${AMIGA_COMPILER_OPTIONS} -Wall)
+
 
 # MUI SDK path – adjust if your MUI headers are elsewhere
 set(MUI_INCLUDE_DIR "/home/krabob/Code/Amiga/MUI-5.0-20210831-os3/SDK/MUI/C/include"

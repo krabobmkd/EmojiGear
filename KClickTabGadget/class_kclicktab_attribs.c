@@ -9,6 +9,7 @@
 #include <proto/utility.h>
 #include <proto/diskfont.h>
 #include <proto/alib.h>
+#include <gadgets/layout.h>
 
 #include "kclicktab_private.h"
 
@@ -47,6 +48,9 @@ ULONG KClickTab_OnNew(Class *cl, Object *o, struct opSet *msg)
     inst->closeW         = KCT_CLOSESIZE;
     inst->closeH         = KCT_CLOSESIZE;
     inst->closePlacement = PLACECLOSE_LEFT;
+    inst->pageBorder     = TRUE;
+    inst->pageShown      = -1;
+    inst->ownID          = G(obj)->GadgetID;
 
     /* The original one sends WMHI_GADGETUP without being asked to.
      * Setting GA_RelVerify is not enough on all OS versions. */
@@ -74,6 +78,12 @@ ULONG KClickTab_OnDispose(Class *cl, Object *o, Msg msg)
 {
     KClickTabData *inst = KCT_DATA(cl, o);
 
+    /* the embedded page is ours, like children of a layout */
+    if (inst->page)
+    {
+        DisposeObject(inst->page);
+        inst->page = NULL;
+    }
     kct_chooser_dispose(inst); /* also frees chooserSet if it's not ->set */
     if (inst->set)     FreeVec(inst->set);
     if (inst->ownFont) CloseFont(inst->ownFont);
@@ -104,6 +114,7 @@ ULONG KClickTab_OnSet(Class *cl, Object *o, struct opSet *msg)
     struct TextAttr  prefsAttr;
     UBYTE            prefsName[KCT_FONTNAMESIZE];
     BOOL             backFillChanged = FALSE;
+    struct TagItem  *pageTag = NULL, *parentTag = NULL, *pageFillTag = NULL;
 
     /* The order of tags must not matter, so first look at all of them. */
     while ((tag = NextTagItem(&tags)) != NULL)
@@ -132,6 +143,20 @@ ULONG KClickTab_OnSet(Class *cl, Object *o, struct opSet *msg)
                 break;
             case CLICKTAB_AutoTabNumbering:
                 inst->autoNumber = (tag->ti_Data != 0);
+                break;
+
+            /* The embedded page.gadget, see class_kclicktab_page.c */
+            case CLICKTAB_PageGroup:          pageTag     = tag; break;
+            case CLICKTAB_PageGroupBackFill:  pageFillTag = tag; break;
+            case CLICKTAB_PageGroupBorder:
+                inst->pageBorder = (tag->ti_Data != 0);
+                redraw = TRUE;
+                break;
+            /* Set by layout.gadget on its children. The page needs it too. */
+            case LAYOUT_Parent:               parentTag   = tag; break;
+            /* superclass did set GadgetID, which can change: keep it */
+            case GA_ID:
+                inst->ownID = (UWORD)tag->ti_Data;
                 break;
 
             /* Given by layout.gadget, also when it changes. Can come at any
@@ -270,11 +295,47 @@ ULONG KClickTab_OnSet(Class *cl, Object *o, struct opSet *msg)
     if (disableChanged)
         kct_chooser_disable(inst, (BOOL)((G(o)->Flags & GFLG_DISABLED) != 0));
 
+    /* embedded page: what layout.gadget gives its children goes to it too */
+    if (parentTag)
+    {
+        inst->layoutParent = (Object *)parentTag->ti_Data;
+        if (!pageTag) kct_page_forward(inst, LAYOUT_Parent, parentTag->ti_Data);
+    }
+    if (pageFillTag)
+    {
+        ObtainSemaphore(&inst->sem);
+        inst->pageBackFill = (struct Hook *)pageFillTag->ti_Data;
+        ReleaseSemaphore(&inst->sem);
+    }
+    if (pageTag)
+        kct_page_set(cl, o, (Object *)pageTag->ti_Data); /* forwards all */
+    else
+    {
+        if (pageFillTag || (backFillChanged && !inst->pageBackFill))
+            kct_page_forward(inst, GA_BackFill, inst->pageBackFill ?
+                             (ULONG)inst->pageBackFill : (ULONG)inst->backFill);
+        if (pensTag)
+            kct_page_forward(inst, REACTION_SpecialPens,
+                             inst->hasSpecialPens ? (ULONG)&inst->specialPens : 0);
+        if (prefsFontTag)
+            kct_page_forward(inst, REACTION_TextAttr,
+                             inst->prefsFont ? (ULONG)&inst->prefsAttr : 0);
+        if (disableChanged)
+            kct_page_forward(inst, GA_Disabled,
+                             (ULONG)((G(o)->Flags & GFLG_DISABLED) != 0));
+    }
+    if (changeTag)
+        kct_page_forward(inst, REACTION_ChangePrefs, changeTag->ti_Data);
+
+    /* the bar first, then the page that goes with the new current tab */
     if (redraw && msg->ops_GInfo && G(o)->Width > 0)
     {
         kct_render_self(cl, o, msg->ops_GInfo, TRUE);
+        kct_page_sync(cl, o, msg->ops_GInfo);
         return 0; /* no refresh needed */
     }
+    kct_page_sync(cl, o, (G(o)->Width > 0) ? msg->ops_GInfo : NULL);
+
     return redraw;
 }
 
@@ -305,6 +366,22 @@ ULONG KClickTab_OnGet(Class *cl, Object *o, struct opGet *msg)
             break;
         case CLICKTAB_AutoFit:
             *store = (ULONG)inst->autoFit;
+            break;
+        case CLICKTAB_PageGroup:
+            *store = (ULONG)inst->page;
+            break;
+        case CLICKTAB_PageGroupBorder:
+            *store = (ULONG)inst->pageBorder;
+            break;
+        case CLICKTAB_PageGroupBackFill:
+            *store = (ULONG)inst->pageBackFill;
+            break;
+        case LAYOUT_Parent:
+            *store = (ULONG)inst->layoutParent;
+            break;
+        /* G(o)->GadgetID can be the one of a gadget of the page */
+        case GA_ID:
+            *store = (ULONG)inst->ownID;
             break;
 
         /* reading one of them resets both, as documented for clicktab */

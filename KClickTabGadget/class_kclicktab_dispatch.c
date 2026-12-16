@@ -30,6 +30,8 @@ ULONG ASM SAVEDS KClickTab_Dispatch(
             return KClickTab_OnGet(cl, o, (struct opGet *)msg);
 
         case GM_QUERYHOVERED:
+            if (KCT_DATA(cl, o)->page && KCT_DATA(cl, o)->pageHovered)
+                return KClickTab_OnPageMethod(cl, o, msg);
             return KClickTab_OnQueryHovered(cl, o, (struct opGet *)msg);
 
         case GM_DOMAIN:
@@ -42,14 +44,19 @@ ULONG ASM SAVEDS KClickTab_Dispatch(
         {
             struct gpRender *r = (struct gpRender *)msg;
             if (r->gpr_RPort)
+            {
                 kct_render(cl, o, r->gpr_GInfo, r->gpr_RPort, TRUE);
+                kct_page_render(cl, o, r->gpr_GInfo, r->gpr_RPort, r->gpr_Redraw);
+            }
             return TRUE;
         }
 
         case GM_HITTEST:
-            return GMR_GADGETHIT;
+            return KClickTab_OnHitTest(cl, o, (struct gpHitTest *)msg);
 
         case GM_HELPTEST:
+            if (kct_page_at(cl, o, ((struct gpHitTest *)msg)->gpht_Mouse.Y))
+                return KClickTab_OnPageMethod(cl, o, msg);
             return KClickTab_OnHelpTest(cl, o, (struct gpHitTest *)msg);
 
         case GM_GOACTIVE:
@@ -60,6 +67,15 @@ ULONG ASM SAVEDS KClickTab_Dispatch(
 
         case GM_GOINACTIVE:
             return KClickTab_OnGoInactive(cl, o, (struct gpGoInactive *)msg);
+
+        /* only for the embedded page, see class_kclicktab_page.c */
+        case GM_KEYTEST:
+        case GM_KEYGOACTIVE:
+        case GM_KEYGOINACTIVE:
+        case GM_HANDLESCROLL:
+            if (KCT_DATA(cl, o)->page)
+                return KClickTab_OnPageMethod(cl, o, msg);
+            return DoSuperMethodA(cl, o, msg);
 
         default:
             return DoSuperMethodA(cl, o, msg);

@@ -1,6 +1,5 @@
 ==id $VER: kclicktab_lib.sfd 1.0
 * "kclicktab.gadget"
-* Same offsets and registers as clicktab_lib.sfd, on purpose.
 ==base _KClickTabBase
 ==basetype struct Library *
 ==libname kclicktab.gadget

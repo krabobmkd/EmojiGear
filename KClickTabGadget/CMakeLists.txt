@@ -21,6 +21,7 @@ add_executable(${LIBNAME}
     class_kclicktab_render.c
     class_kclicktab_input.c
     class_kclicktab_chooser.c
+    class_kclicktab_page.c
 )
 
 target_link_options(${LIBNAME} PRIVATE -ffreestanding -nostartfiles -Wl,-e,__start

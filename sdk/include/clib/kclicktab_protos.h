@@ -26,7 +26,6 @@ extern "C" {
 /*--- functions in V40 or higher ---*/
 
 /* "kclicktab.gadget" */
-/* Same offsets and registers as clicktab_lib.sfd, on purpose. */
 Class * KCLICKTAB_GetClass(void);
 struct Node * AllocKClickTabNodeA(struct TagItem * tags);
 struct Node * AllocKClickTabNode(Tag firstTag, ...);

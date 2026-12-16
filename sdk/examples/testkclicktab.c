@@ -99,6 +99,33 @@ static void tabsEvent(void)
     printf("current tab: %ld\n", (long)current);
 }
 
+/* Diagnostic, printed from the main loop only: what the bar looks like for
+ * the gadget. Sizes are read in struct Gadget, GetAttr(GA_Width) doesn't
+ * work on OS3.9. */
+static void printState(const char *why)
+{
+    struct Gadget *g = (struct Gadget *)tabObj;
+    struct Node   *node;
+    ULONG total = 0, current = 0;
+    int   i = 0;
+
+    GetAttr(CLICKTAB_Total,   tabObj, &total);
+    GetAttr(CLICKTAB_Current, tabObj, &current);
+    printf("-- %s: bar left=%d top=%d width=%d height=%d flags=$%04x",
+           why, g->LeftEdge, g->TopEdge, g->Width, g->Height, g->Flags);
+    if (win) printf(", window %dx%d", win->Width, win->Height);
+    printf(", total=%ld current=%ld\n", (long)total, (long)current);
+
+    for (node = tabs.lh_Head; node->ln_Succ; node = node->ln_Succ, i++)
+    {
+        ULONG text = 0, number = 0;
+        GetClickTabNodeAttrs(node, TNA_Text, (ULONG)&text,
+                                   TNA_Number, (ULONG)&number, TAG_END);
+        printf("   tab %d: number=%ld text=\"%s\"\n", i, (long)number,
+               text ? (char *)text : "(NULL)");
+    }
+}
+
 static Object *makeButton(const char *text, ULONG id, BOOL push)
 {
     return (Object *)NewObject(BUTTON_GetClass(), NULL,
@@ -155,8 +182,8 @@ int main(int argc, char **argv)
         TAG_END);
 
     layout = (Object *)NewObject(LAYOUT_GetClass(), NULL,
+        /* No LAYOUT_DeferLayout: on OS3.9 it blocks input after a resize */
         LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
-        LAYOUT_DeferLayout, TRUE,
         LAYOUT_AddChild, (ULONG)tabObj,
             CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, (ULONG)buttons,
@@ -179,6 +206,7 @@ int main(int argc, char **argv)
     win = (struct Window *)DoMethod(windowObj, WM_OPEN, NULL);
     if (!win) { puts("Can't open the window"); goto cleanup; }
     GetAttr(WINDOW_SigMask, windowObj, &sigMask);
+    printState("window opened");
 
     while (!done)
     {
@@ -193,6 +221,8 @@ int main(int argc, char **argv)
                     break;
 
                 case WMHI_GADGETUP:
+                    printf("GADGETUP id=%ld code=%ld\n",
+                           (long)(result & WMHI_GADGETMASK), (long)code);
                     switch (result & WMHI_GADGETMASK)
                     {
                         case GID_TABS:
@@ -223,6 +253,7 @@ int main(int argc, char **argv)
                                            GA_Disabled, (ULONG)disabled, TAG_END);
                             break;
                     }
+                    printState("after gadgetup");
                     break;
             }
         }

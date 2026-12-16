@@ -66,7 +66,7 @@ static ULONG kct_select(Class *cl, Object *o, struct gpInput *msg, WORD index)
         inst->needRedraw = TRUE;
 
         tags[0].ti_Tag  = GA_ID;
-        tags[0].ti_Data = G(o)->GadgetID;
+        tags[0].ti_Data = inst->ownID;
         tags[1].ti_Tag  = CLICKTAB_Current;
         tags[1].ti_Data = (ULONG)tab->number;
         tags[2].ti_Tag  = CLICKTAB_CurrentNode;
@@ -80,6 +80,8 @@ static ULONG kct_select(Class *cl, Object *o, struct gpInput *msg, WORD index)
 
     *msg->gpi_Termination = (LONG)tags[1].ti_Data;
     kct_notify(cl, o, msg->gpi_GInfo, tags);
+    /* show the page of this tab now, the bar is redrawn at GM_GOINACTIVE */
+    kct_page_sync(cl, o, msg->gpi_GInfo);
     return GMR_VERIFY;
 }
 
@@ -102,7 +104,7 @@ static ULONG kct_close(Class *cl, Object *o, struct gpInput *msg, WORD index)
         /* No CLICKTAB_Current here: applications test if CLICKTAB_NodeClosed
          * is in the message to tell the two cases apart. */
         tags[0].ti_Tag  = GA_ID;
-        tags[0].ti_Data = G(o)->GadgetID;
+        tags[0].ti_Data = inst->ownID;
         tags[1].ti_Tag  = CLICKTAB_NodeClosed;
         tags[1].ti_Data = (ULONG)tab->node;
         tags[2].ti_Tag  = TAG_END;
@@ -120,6 +122,12 @@ static ULONG kct_close(Class *cl, Object *o, struct gpInput *msg, WORD index)
 static BOOL in_gadget(struct Gadget *g, WORD x, WORD y)
 {
     return (BOOL)(x >= 0 && y >= 0 && x < g->Width && y < g->Height);
+}
+
+/* In the bar: the whole gadget, or its top when there is a page */
+static BOOL in_bar(Class *cl, Object *o, WORD x, WORD y)
+{
+    return (BOOL)(in_gadget(G(o), x, y) && !kct_page_at(cl, o, y));
 }
 
 /* after each event given to the chooser */
@@ -148,6 +156,16 @@ ULONG KClickTab_OnGoActive(Class *cl, Object *o, struct gpInput *msg)
     WORD           mx   = msg->gpi_Mouse.X;
     WORD           index, cur = 0;
     BOOL           toChooser = FALSE, active = FALSE;
+
+    /* it is maybe the ID of a page gadget after its last GADGETUP */
+    g->GadgetID = inst->ownID;
+    inst->pageActive          = FALSE;
+    inst->pageInactivePending = FALSE;
+
+    /* Under the bar: all for the page. Also activation by the program or
+     * keyboard (no event), as the tabs refuse it anyway. */
+    if (inst->page && (!msg->gpi_IEvent || kct_page_at(cl, o, msg->gpi_Mouse.Y)))
+        return kct_page_input(cl, o, msg);
 
     if (g->Flags & GFLG_DISABLED) return GMR_NOREUSE;
     /* no keyboard control: refuse ActivateGadget() */
@@ -211,6 +229,8 @@ ULONG KClickTab_OnHandleInput(Class *cl, Object *o, struct gpInput *msg)
     WORD               mx = msg->gpi_Mouse.X;
     WORD               hot, closing;
 
+    if (inst->pageActive)    return kct_page_input(cl, o, msg);
+    if (inst->pageInactivePending) return GMR_NOREUSE; /* page is done */
     if (inst->chooserActive) return chooser_event(cl, o, msg);
 
     if (!ie || ie->ie_Class != IECLASS_RAWMOUSE) return GMR_MEACTIVE;
@@ -218,7 +238,7 @@ ULONG KClickTab_OnHandleInput(Class *cl, Object *o, struct gpInput *msg)
     /* GM_GOINACTIVE then restores the display */
     if (ie->ie_Code == MENUDOWN) return GMR_REUSE;
 
-    inside = in_gadget(G(o), mx, msg->gpi_Mouse.Y);
+    inside = in_bar(cl, o, mx, msg->gpi_Mouse.Y);
 
     /* Note hotIndex and closeIndex can both be -1 here, if the application
      * changed the tabs in the meantime. */
@@ -275,6 +295,8 @@ ULONG KClickTab_OnGoInactive(Class *cl, Object *o, struct gpGoInactive *msg)
     KClickTabData *inst = KCT_DATA(cl, o);
     BOOL           redraw;
 
+    kct_page_inactive(cl, o, msg);
+
     if (inst->chooserInactivePending)
     {
         struct gpGoInactive m = *msg;
@@ -307,7 +329,8 @@ ULONG KClickTab_OnHelpTest(Class *cl, Object *o, struct gpHitTest *msg)
     ULONG          result;
     WORD           index;
 
-    if (!in_gadget(G(o), msg->gpht_Mouse.X, msg->gpht_Mouse.Y)) return GMR_NOHELPHIT;
+    inst->pageHovered = FALSE;
+    if (!in_bar(cl, o, msg->gpht_Mouse.X, msg->gpht_Mouse.Y)) return GMR_NOHELPHIT;
 
     ObtainSemaphore(&inst->sem);
     index = kct_tab_at(inst, msg->gpht_Mouse.X);
