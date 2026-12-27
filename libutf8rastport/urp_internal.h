@@ -109,10 +109,31 @@ struct URPGlyphCache {
 #define URP_SHARED_FACE_MAX  16
 #define URP_SHARED_SIZE_MAX  64
 
+/* -------------------------------------------------------------------------
+ * GSUB ligatures (urp_gsub.c) -- emoji sequences: skin tones, ZWJ, keycaps,
+ * flags. One per shared face, loaded with it; data == NULL when the font
+ * has no usable ligature lookup. Read under urpFontSem.
+ * ------------------------------------------------------------------------- */
+
+#define URP_GSUB_MAX_SUBTABLES  32
+
+/* Most code points (variation selectors not counted) one sequence may
+ * span: the longest emoji ZWJ sequences have 10 (kiss with skin tones). */
+#define URP_SEQ_MAX  12
+
+struct URPGsub {
+    UBYTE *data;                  /* raw GSUB table copy (AllocVec) */
+    ULONG  len;
+    ULONG  numLig;                /* used entries in ligSub[] */
+    ULONG  ligSub[URP_GSUB_MAX_SUBTABLES]; /* LigatureSubstFormat1 offsets,
+                                   * in lookup order */
+};
+
 struct URPSharedFace {
     FT_Face face;                 /* NULL = free slot */
     char    path[URP_PATH_MAX];
     ULONG   refCount;             /* number of URPSharedSize entries owned */
+    struct URPGsub gsub;          /* ligature lookups, see above */
 };
 
 struct URPSharedSize {
@@ -306,5 +327,12 @@ void URPGS_Release(REG(a0, struct URPGlyphSet *gs));
 
 /* Caller holds gs->sem (shared is enough). NULL if cp not in the set. */
 const struct URPGSEntry *urp_glyphset_find(const struct URPGlyphSet *gs, ULONG cp);
+
+/* urp_gsub.c -- caller holds urpFontSem. */
+void  urp_gsub_load(FT_Face face, struct URPGsub *g);
+void  urp_gsub_free(struct URPGsub *g);
+/* Ligature glyph for the longest sequence starting at gids[0] (n glyphs
+ * available), *outLen = glyphs it covers (>= 2); 0 if none. */
+ULONG urp_gsub_match(const struct URPGsub *g, const UWORD *gids, int n, int *outLen);
 
 #endif /* URP_INTERNAL_H */

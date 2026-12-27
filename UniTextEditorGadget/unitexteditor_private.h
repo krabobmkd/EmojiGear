@@ -412,8 +412,9 @@ typedef struct UniTextEditorData {
                                            * release activation to next/prev gadget instead
                                            * of being ignored; default FALSE */
     ULONG                 maxDisplayLines;/* UTED_MaxDisplayLines: cap gadget height; default ~0UL */
-    ULONG                 vanillaAnsiCode; /* encoding for UTED_PutVanillaKey 0xA0-0xFF bytes;
-                                           * UTED_VANILLAKEY_LATIN1=1 or UTED_VANILLAKEY_LATIN2=2 */
+    ULONG                 vanillaAnsiCode; /* charset of the UTED_PutVanillaKey bytes 0x80-0xFF:
+                                           * UTED_VANILLAKEY_LATIN1=1, UTED_VANILLAKEY_LATIN2=2,
+                                           * or an IANA MIB number (keymapcodes.library) */
     ULONG                 oneline_enterEventSent; /* in no linefeed mode enter must send event and stop activation */
     struct Screen        *screen;         /* for URPDC_UpdateColorMap + AllocBitMap */
     ULONG               screen_last_mode;
@@ -624,6 +625,14 @@ BOOL uted_pool_create_layer(UTEDBitMapPool *pool,int w,int h , struct BitMap *bi
 struct BitMap *uted_pool_blit_source(UTEDBitMapPool *pool, struct BitMap *bm);
 
 int uted_manage_vanilla_keycode(Class *cl, Object *o,ULONG codedata, struct GadgetInfo *gi);
+
+/* class_unitexteditor_charset.c: one byte of the keymap charset ansiCode
+ * (UTED_VanillaKeyAnsiCode value) to Unicode. 0 for a byte to drop: no
+ * character, or a control code. Uses keymapcodes.library if it is open,
+ * else Latin-1/Latin-2 built in. Safe from any task. */
+ULONG uted_byte_to_unicode(ULONG ansiCode, UBYTE b);
+/* Unicode to UTF-8 in out[4], returns the byte count (1-4). */
+ULONG uted_unicode_to_utf8(ULONG cp, char *out);
 int uted_manage_rawkey_keycode(Class *cl, Object *o,ULONG codedata, struct GadgetInfo *gi);
 int uted_manageFullRawKey(Class *cl, Object *o,
             struct InputEvent *ie,

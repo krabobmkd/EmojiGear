@@ -215,6 +215,7 @@ if(UTF8RASTPORT_SHARED)
 		urp_cgx_blend.c
 		urp_argb_blend.c
 		urp_glyphset.c
+		urp_gsub.c
 #		bdbprintf.c
 	)
 
@@ -239,6 +240,7 @@ else()
 		urp_cgx_blend.c
 		urp_argb_blend.c
 		urp_glyphset.c
+		urp_gsub.c
 	)
 endif()
 

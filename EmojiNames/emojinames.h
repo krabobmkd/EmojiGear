@@ -16,10 +16,12 @@
 typedef struct EmojiNames EmojiNames;
 
 typedef struct EmojiNameMatch {
-    unsigned long codepoint;
-    /* Non-zero if U+FE0F should be written after codepoint in the text, so
-     * that other systems show it in color. utf8rastport ignores U+FE0F. */
-    unsigned short needsFE0F;
+    /* The emoji as it should be written in the text, zero-terminated UTF-8,
+     * valid until EmojiNames_Free(): one codepoint, or a sequence (ZWJ,
+     * flag, keycap), with U+FE0F where other systems need it to show the
+     * colour form (utf8rastport ignores it). Never a skin tone variant. */
+    const char    *utf8;
+    unsigned short number;   /* of the emoji in this index */
     unsigned short score;
 } EmojiNameMatch;
 
@@ -33,8 +35,9 @@ void EmojiNames_Free(EmojiNames *en);      /* NULL is allowed */
 int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
                       EmojiNameMatch *matches, int maxMatches);
 
-/* Zero-terminated UTF-8 name, valid until EmojiNames_Free(). NULL if the
- * emoji is not in the index. */
-const char *EmojiNames_GetName(const EmojiNames *en, unsigned long codepoint);
+/* Zero-terminated UTF-8 name of the emoji written in utf8 (zero-terminated,
+ * U+FE0F ignored), valid until EmojiNames_Free(). NULL if the emoji is not in
+ * the index. */
+const char *EmojiNames_GetName(const EmojiNames *en, const char *utf8);
 
 #endif

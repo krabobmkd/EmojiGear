@@ -136,40 +136,28 @@ static int MixMatches(const EmojiNameMatch *a, int aCount,
 
         if (i / 2 >= fromCount) continue;
         from += i / 2;
-        for (j = 0; j < count && out[j].codepoint != from->codepoint; j++)
+        for (j = 0; j < count && strcmp(out[j].utf8, from->utf8) != 0; j++)
             ;
         if (j == count) out[count++] = *from;
     }
     return count;
 }
 
-/* All emojis are above U+07FF, except (c), (r) and the likes */
-static char *PutUTF8(char *out, ULONG cp)
+/* Id of a match for the status bar: the same emoji has another number in
+ * each index, and the results may change before a click arrives. Not 0. */
+static ULONG MatchId(const EmojiNameMatch *match)
 {
-    if (cp < 0x80) {
-        *out++ = (char)cp;
-        return out;
-    }
-    if (cp < 0x800) {
-        *out++ = (char)(0xC0 | (cp >> 6));
-    } else {
-        if (cp < 0x10000) {
-            *out++ = (char)(0xE0 | (cp >> 12));
-        } else {
-            *out++ = (char)(0xF0 | (cp >> 18));
-            *out++ = (char)(0x80 | ((cp >> 12) & 0x3F));
-        }
-        *out++ = (char)(0x80 | ((cp >> 6) & 0x3F));
-    }
-    *out++ = (char)(0x80 | (cp & 0x3F));
-    return out;
+    const UBYTE *p = (const UBYTE *)match->utf8;
+    ULONG        h = 2166136261UL;         /* FNV-1a */
+
+    while (*p) h = (h ^ *p++) * 16777619UL;
+    return h ? h : 1;
 }
 
-static void PutMatch(char *out, const EmojiNameMatch *match)
+static void PutMatch(char *out, ULONG outSize, const EmojiNameMatch *match)
 {
-    out = PutUTF8(out, match->codepoint);
-    if (match->needsFE0F) out = PutUTF8(out, 0xFE0F);
-    *out = 0;
+    strncpy(out, match->utf8, outSize - 1);
+    out[outSize - 1] = 0;
 }
 
 static void ShowMatches(EgEmojiSearch *es)
@@ -182,8 +170,9 @@ static void ShowMatches(EgEmojiSearch *es)
     memset(&shown, 0, sizeof(shown));
     shown.count = es->matchCount;
     for (i = 0; i < es->matchCount; i++) {
-        shown.emojis[i].id = es->matches[i].codepoint;
-        PutMatch(shown.emojis[i].utf8, &es->matches[i]);
+        shown.emojis[i].id = MatchId(&es->matches[i]);
+        PutMatch(shown.emojis[i].utf8, sizeof(shown.emojis[i].utf8),
+                 &es->matches[i]);
     }
     SetGdAttrs(app->statusBar, ESB_Emojis, (ULONG)&shown, TAG_END);
 }
@@ -237,13 +226,16 @@ static void UpdateMatches(EgEmojiSearch *es)
 }
 
 /* Insert a found emoji in the main editor */
-static void InsertMatch(EgEmojiSearch *es, int index)
+/* tone: 0 for the emoji alone, 1 to 5 for skin tone U+1F3FB to U+1F3FF */
+static void InsertMatch(EgEmojiSearch *es, int index, ULONG tone)
 {
-    char utf8[8];
+    char utf8[40];
 
     if (index >= es->matchCount || !app->textEditorObj) return;
 
-    PutMatch(utf8, &es->matches[index]);
+    if (!tone || !EgStatusBar_AddTone(utf8, sizeof(utf8),
+                                      es->matches[index].utf8, tone))
+        PutMatch(utf8, sizeof(utf8), &es->matches[index]);
     SetGdAttrs(app->textEditorObj, UTED_InsertText, (ULONG)utf8, TAG_END);
     UpdateStatusBar();
 }
@@ -381,7 +373,7 @@ void EgEmojiSearch_HandleBoopsiMessages(EgEmojiSearch *es, struct TagItem *msg)
     UpdateMatches(es);
     /* nothing found: keep the text, to let the user correct it */
     if (FindTagItem(UTEDN_EnterPressed, msg) && es->matchCount > 0) {
-        InsertMatch(es, 0);
+        InsertMatch(es, 0, 0);
         ClearSearch(es);
     }
 }
@@ -396,12 +388,12 @@ void EgEmojiSearch_HandleStatusBarMessages(EgEmojiSearch *es, struct TagItem *ms
 
     ptag = FindTagItem(ESBN_Clicked, msg);
     if (!ptag) return;
-    /* a codepoint and not an index: the results may have changed since the
+    /* an id and not an index: the results may have changed since the
      * click. If it's not there anymore, nothing is inserted. */
     for (i = 0; i < es->matchCount; i++) {
-        if (es->matches[i].codepoint == ptag->ti_Data) {
+        if (MatchId(&es->matches[i]) == ptag->ti_Data) {
             /* the search stays, to let the user click others */
-            InsertMatch(es, i);
+            InsertMatch(es, i, GetTagData(ESBN_Tone, 0, msg));
             break;
         }
     }

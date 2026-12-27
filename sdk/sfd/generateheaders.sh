@@ -25,3 +25,8 @@
 /opt/amiga/bin/sfdc kclicktab_lib.sfd --mode proto >../include/proto/kclicktab.h
 /opt/amiga/bin/sfdc kclicktab_lib.sfd --mode macros >../include/inline/kclicktab.h
 /opt/amiga/bin/sfdc kclicktab_lib.sfd --mode pragmas >../include/pragmas/kclicktab_pragmas.h
+
+/opt/amiga/bin/sfdc keymapcodes_lib.sfd --mode clib >../include/clib/keymapcodes_protos.h
+/opt/amiga/bin/sfdc keymapcodes_lib.sfd --mode proto >../include/proto/keymapcodes.h
+/opt/amiga/bin/sfdc keymapcodes_lib.sfd --mode macros >../include/inline/keymapcodes.h
+/opt/amiga/bin/sfdc keymapcodes_lib.sfd --mode pragmas >../include/pragmas/keymapcodes_pragmas.h

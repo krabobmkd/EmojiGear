@@ -10,7 +10,7 @@
 #define MAX_WORD       31
 #define SCORE_SHIFT    11
 #define EMOJI_MASK     0x07FF
-#define FE0F_FLAG      0x80000000UL
+#define FILE_VERSION   2
 /* Added when the typed letters are a complete word, not just its start */
 #define EXACT_BONUS    16
 
@@ -45,7 +45,7 @@ static int isValid(const u8 *d, unsigned long size)
     unsigned long sum = 0, stored, i;
 
     if (size < HEADER_SIZE || (size & 1) || memcmp(d, "EMNX", 4) != 0 ||
-        RD16(d + 4) != 1 || RD32(d + 8) != size)
+        RD16(d + 4) != FILE_VERSION || RD32(d + 8) != size)
         return 0;
     for (i = 0; i < size; i += 2) sum += RD16(d + i);
     stored = RD32(d + 12);
@@ -201,7 +201,6 @@ int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
     len = foldWord(utf8, nbBytes, w);
     if (len == 0) return 0;
 
-    /* During the search, codepoint holds the emoji number */
     for (rec = findWords(en, w, len, &count); count > 0;
          count--, rec = nextWord(rec))
     {
@@ -216,7 +215,7 @@ int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
             /* Sorted by score: the rest of this word can't enter either */
             if (found == maxMatches && score <= matches[found - 1].score) break;
 
-            for (i = 0; i < found && matches[i].codepoint != id; i++) ;
+            for (i = 0; i < found && matches[i].number != id; i++) ;
             if (i < found) {
                 if (score <= matches[i].score) continue;
             } else if (found < maxMatches) {
@@ -227,32 +226,47 @@ int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
             /* Slot i is free: move it up to its place */
             for (; i > 0 && matches[i - 1].score < score; i--)
                 matches[i] = matches[i - 1];
-            matches[i].codepoint = id;
+            matches[i].number = (unsigned short)id;
             matches[i].score = (unsigned short)score;
         }
     }
 
-    for (i = 0; i < found; i++) {
-        unsigned long cp = RD32(en->emojis + matches[i].codepoint * 8);
-        matches[i].codepoint = cp & ~FE0F_FLAG;
-        matches[i].needsFE0F = (cp & FE0F_FLAG) != 0;
-    }
+    for (i = 0; i < found; i++)
+        matches[i].utf8 = (const char *)en->data +
+                          RD32(en->emojis + matches[i].number * (unsigned long)ENTRY_SIZE);
     return found;
 }
 
-const char *EmojiNames_GetName(const EmojiNames *en, unsigned long codepoint)
+/* Next byte of a UTF-8 string, U+FE0F (EF B8 8F) skipped */
+static unsigned int nextByte(const u8 **p)
+{
+    while ((*p)[0] == 0xEF && (*p)[1] == 0xB8 && (*p)[2] == 0x8F) *p += 3;
+    return *(*p)++;
+}
+
+/* strcmp() of two emojis without their U+FE0F: the order of the table */
+static int compareEmojis(const u8 *a, const u8 *b)
+{
+    for (;;) {
+        unsigned int ca = nextByte(&a), cb = nextByte(&b);
+        if (ca != cb) return (int)ca - (int)cb;
+        if (!ca) return 0;
+    }
+}
+
+const char *EmojiNames_GetName(const EmojiNames *en, const char *utf8)
 {
     unsigned int lo = 0, hi;
 
-    if (!en) return NULL;
+    if (!en || !utf8) return NULL;
     hi = en->emojiCount;
     while (lo < hi) {
         unsigned int  mid = (lo + hi) >> 1;
-        const u8     *e = en->emojis + mid * 8UL;
-        unsigned long cp = RD32(e) & ~FE0F_FLAG;
+        const u8     *e = en->emojis + mid * (unsigned long)ENTRY_SIZE;
+        int           c = compareEmojis((const u8 *)utf8, en->data + RD32(e));
 
-        if (cp == codepoint) return (const char *)en->data + RD32(e + 4);
-        if (cp < codepoint) lo = mid + 1; else hi = mid;
+        if (c == 0) return (const char *)en->data + RD32(e + 4);
+        if (c > 0) lo = mid + 1; else hi = mid;
     }
     return NULL;
 }

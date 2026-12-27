@@ -68,6 +68,7 @@
 
 #include "tooltypepref.h"
 #include "unicodeset.h"
+#include <proto/keymapcodes.h>
 #include "emojibox.h"
 #include "egsearchbox.h"
 #include "egfontsview.h"
@@ -115,6 +116,7 @@ struct Library         *DataTypesBase = NULL;
 struct Library          *CyberGfxBase = NULL;
 struct Library          *URPBase = NULL; /* Unicode rastport lib */
 struct Library          *WorkbenchBase = NULL; /* AppWindow drag & drop */
+struct Library          *KeymapCodesBase = NULL; /* keymap charset, see detect_vanilla_ansi_code() */
 
 /* BOOPSI class bases */
 struct Library *WindowBase   = NULL;
@@ -172,7 +174,7 @@ static LibraryEntry libraryTable[] = {
     {"keymap.library",    37, &KeymapBase},
     {"asl.library",       39, &AslBase},
     {"gadtools.library",  39, &GadToolsBase},
-    {"utf8rastport.library",6, &URPBase},
+    {"utf8rastport.library",7, &URPBase},
 
     /* BOOPSI class libraries - with minimal version of OS3.9 (not related to os!) */
     {"window.class",           42, &WindowBase},
@@ -193,8 +195,10 @@ static LibraryEntry libraryTable[] = {
     {"images/penmap.image",    44, &PenMapBase},
     {"images/bevel.image",     42, &BevelBase},
     /* ... and the one that are starred in this app */
-    {"gadgets/unitexteditor.gadget",6, &UniTextEditorBase},
+    {"gadgets/unitexteditor.gadget",7, &UniTextEditorBase},
     {"gadgets/unibutton.gadget", 6, &UniButtonBase},
+    /* without it, the keymap is read as Latin-1 or Latin-2 */
+    {"keymapcodes.library", 1, &KeymapCodesBase, TRUE},
 
     {NULL, 0, NULL} /* Terminator */
 };
@@ -215,26 +219,31 @@ void cleanexit(const char *pmessage)
 
 
 /*
- * Probe locale.library and the "Charset" env variable to decide which
- * UTED_VANILLAKEY_* encoding the system keymap uses for bytes 0xA0–0xFF.
+ * Charset of the bytes the keymap gives, for UTED_VanillaKeyAnsiCode.
  *
- * Priority:
+ * With keymapcodes.library: its IANA MIB number (keymap name, locale
+ * loc_CodeSet, ENV:KeymapCodeSet...), any charset it knows.
+ * Without it, Latin-1 or Latin-2 only:
  *  1. loc_CodeSet from the default Locale (IANA MIB number):
  *       4 or 0 → Latin-1 (ISO 8859-1)   5 → Latin-2 (ISO 8859-2)
  *  2. If loc_CodeSet == 0 (unset), check ENV:Charset string:
  *       "ISO-8859-1" → Latin-1           "ISO-8859-2" → Latin-2
  *  3. Default: Latin-1.
  *
- * Must be called after LocaleBase has been opened.
+ * Must be called after LocaleBase has been opened, from the main process.
  */
 static ULONG detect_vanilla_ansi_code(void)
 {
     ULONG ansiCode = UTED_VANILLAKEY_LATIN1;
 
+    if (KeymapCodesBase)
+        return KMC_GetKeymapCodeSet(NULL);
+
     if (LocaleBase) {
         struct Locale *loc = OpenLocale(NULL);
         if (loc) {
             ULONG cs = loc->loc_CodeSet;
+            printf("loc->loc_CodeSet:%d\n",cs);
             if (cs == 5) {
                 ansiCode = UTED_VANILLAKEY_LATIN2;
             } else if (cs == 0) {
@@ -380,7 +389,8 @@ int main(int argc, char **argv)
 
     /* optional libs, can return NULL */
 //    DataTypesBase = OpenLibrary("datatypes.library",39);
-//    CyberGfxBase  = OpenLibrary("cybergraphics.library", 1);
+    /* deep screens: exact colours, see DrawToneStrip() in egstatusbar.c */
+    CyberGfxBase  = OpenLibrary("cybergraphics.library", 40);
 
     myTask = FindTask(NULL);
     {
@@ -1379,7 +1389,7 @@ void exitclose(void)
 // printf("aft locale things\n");
 
 
-    // if(CyberGfxBase)  { CloseLibrary(CyberGfxBase);  CyberGfxBase  = NULL; }
+    if(CyberGfxBase)  { CloseLibrary(CyberGfxBase);  CyberGfxBase  = NULL; }
     // if(DataTypesBase) { CloseLibrary(DataTypesBase); DataTypesBase = NULL; }
 // printf("bef closing\n");
     /* Close all other libraries in reverse order */

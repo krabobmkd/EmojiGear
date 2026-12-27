@@ -267,7 +267,8 @@ unitexteditor.gadget/--datasheet--         unitexteditor.gadget/--datasheet--
             Handled internally: arrow keys, Page Up/Down, Backspace,
             Delete, Return, Tab, Escape (clear selection), Ctrl+A
             (select all), Ctrl+Z (undo), Ctrl+Y (redo), printable
-            characters via MapRawKey + Latin-1 to UTF-8 conversion.
+            characters via MapRawKey, converted to UTF-8 from the
+            UTED_VanillaKeyAnsiCode charset.
 
             F1-F10 and their Shift/Ctrl variants are NOT handled; the
             application receives them and may use them for macros or
@@ -285,10 +286,19 @@ unitexteditor.gadget/--datasheet--         unitexteditor.gadget/--datasheet--
             UTED_VanillaKeyAnsiCode.
 
         UTED_VanillaKeyAnsiCode  (TAG_USER|0x7124)  [ISG]  (ULONG)
-            Encoding used by UTED_PutVanillaKey for bytes 0xA0-0xFF.
+            Charset of the keymap bytes 0x80-0xFF, used by
+            UTED_PutRawKey, UTED_PutVanillaKey and when pasting clipboard
+            text that is not UTF-8.
             UTED_VANILLAKEY_LATIN1 (1, default) = ISO 8859-1.
             UTED_VANILLAKEY_LATIN2 (2)          = ISO 8859-2.
-            Set this once at startup after probing the locale or keymap.
+            Values of 3 and above are IANA MIB numbers (KMC_CODESET_xxx
+            in <libraries/keymapcodes.h>), typically the result of
+            keymapcodes.library KMC_GetKeymapCodeSet(NULL).
+            The gadget opens keymapcodes.library if it is installed.
+            Without it, only Latin-1 and Latin-2 are known and any other
+            value is read as Latin-1. C1 controls and bytes with no
+            character in the charset are ignored.
+            Set this at startup, and again if the keymap may change.
 
         -- Display options --
 

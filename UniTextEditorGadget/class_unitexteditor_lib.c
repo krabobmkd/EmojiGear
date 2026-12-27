@@ -47,11 +47,13 @@ struct Library        *UtilityBase=NULL;
 struct Library *KeymapBase = NULL;
 struct Library *BevelBase=NULL;
 struct Library *URPBase=NULL;
+/* optional: keymap charsets other than Latin-1/2, see class_unitexteditor_charset.c */
+struct Library *KeymapCodesBase=NULL;
     #if defined(__GNUC__) && (__GNUC__ < 3)
         struct Library        *__UtilityBase=NULL; // amiga gcc2.95 with noixemul and 68000, and our gadget startup needs that.
     #endif
 
-const char VersionString[] = "unitexteditor.gadget 6.1 (" __DATE__ ")";
+const char VersionString[] = "unitexteditor.gadget 7.1 (" __DATE__ ")";
 const char Lib_ID[]= "unitexteditor.gadget";
 
 #endif
@@ -73,6 +75,7 @@ int UniTextEditor_Init(void)
         KeymapBase = NULL;
         BevelBase = NULL;
         URPBase = NULL;
+        KeymapCodesBase = NULL;
         UniTextEditorClass = NULL;
 
         DOSBase = (struct DosLibrary*)OpenLibrary("dos.library",36);
@@ -89,10 +92,12 @@ int UniTextEditor_Init(void)
         KeymapBase = OpenLibrary("keymap.library", 36);
         if(!KeymapBase) goto failinit;
 
-        URPBase = OpenLibrary("utf8rastport.library",4);
+        URPBase = OpenLibrary("utf8rastport.library",7);
         if(!URPBase) goto failinit;
         /* accept failure over this one */
         BevelBase = OpenLibrary("images/bevel.image",32);
+        /* optional too: without it, keys are read as Latin-1 or Latin-2 */
+        KeymapCodesBase = OpenLibrary("keymapcodes.library",1);
 
        UniTextEditorClass = MakeClass(
             "unitexteditor.gadget", /* published name */
@@ -154,6 +159,10 @@ int UniTextEditor_Exit(void)
         URPBase = NULL;
     }
 
+    if(KeymapCodesBase) {
+        CloseLibrary(KeymapCodesBase);
+        KeymapCodesBase = NULL;
+    }
     if(BevelBase) {
         CloseLibrary(BevelBase);
         BevelBase = NULL;

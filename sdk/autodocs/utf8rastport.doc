@@ -22,6 +22,7 @@ utf8rastport.library/URPDrawTextUTF8
 utf8rastport.library/URPDC_SetDrawScreen
 utf8rastport.library/URPDC_UpdateColorMap
 utf8rastport.library/URPArgbDrawTextUTF8
+utf8rastport.library/URPDC_IsSingleGlyphUTF8
 
 utf8rastport.library/--datasheet--           utf8rastport.library/--datasheet--
 
@@ -695,6 +696,13 @@ utf8rastport.library/URPDC_HorizontalOffsetArrayUTF8                          \
 
         TAB characters are expanded according to URPDCA_TabSpaces.
 
+        Variation selectors (U+FE0F...), ZERO WIDTH JOINER (U+200D) and
+        tag characters (U+E0020-U+E007F) have no width.  An emoji
+        sequence that a font draws as one image (its GSUB ligatures: skin
+        tones, ZWJ sequences, keycaps, flags) is one glyph: its first
+        codepoint carries the whole width, and the other codepoints of
+        the sequence all get the offset of the sequence's end.
+
         The caller must allocate arrayout with at least maxChars LONGs.
 
     INPUTS
@@ -897,3 +905,59 @@ utf8rastport.library/URPArgbDrawTextUTF8                                      \
 
     SEE ALSO
         URPDrawTextUTF8, URPDC_SetDrawColor, URPDC_SetPreferenceFlags
+
+utf8rastport.library/URPDC_IsSingleGlyphUTF8                                  \
+                                  utf8rastport.library/URPDC_IsSingleGlyphUTF8
+
+    NAME
+        URPDC_IsSingleGlyphUTF8 -- does a string draw as one glyph? (V7)
+
+    SYNOPSIS
+        result = URPDC_IsSingleGlyphUTF8(dc, utf8, maxChars)
+        D0                               A0  A1    D0
+
+        BOOL URPDC_IsSingleGlyphUTF8(struct URPDrawContext *dc,
+                                     CONST STRPTR utf8, LONG maxChars);
+
+    FUNCTION
+        Tells whether utf8 is drawn as exactly one glyph that the DC's
+        fonts (or its image glyph set) really have: a single character,
+        or an emoji sequence that a font draws as one image through its
+        GSUB ligatures -- emoji + skin tone, ZWJ sequence, flag, keycap.
+
+        Variation selectors (U+FE0F...), ZERO WIDTH JOINER and tag
+        characters left over from an unknown sequence do not count.
+
+        It uses the same glyph lookup as URPDrawTextUTF8() and
+        URPDC_TextSizeUTF8(), so the answer is what those show.  The
+        glyph found is kept in the DC's glyph cache, as a measure would.
+
+        Typical use: does the font set have a skin tone version of an
+        emoji?  Ask for the emoji followed by U+1F3FB (light skin tone):
+        the five tones always come together.
+
+    INPUTS
+        dc       -- the draw context, with its fonts added.
+        utf8     -- the text.
+        maxChars -- maximum characters, or -1 for the whole string.
+
+    RESULT
+        result -- TRUE if the text draws as one glyph.  FALSE if it is
+                  empty, draws as several glyphs, contains a control
+                  character (newline, tab...), or its glyph is missing
+                  from every font (it would be drawn as a box).
+
+    EXAMPLE
+        /* "\xF0\x9F\x91\x8B" is U+1F44B waving hand,
+           "\xF0\x9F\x8F\xBB" is U+1F3FB light skin tone */
+        if (URPBase->lib_Version >= 7 &&
+            URPDC_IsSingleGlyphUTF8(dc, "\xF0\x9F\x91\x8B\xF0\x9F\x8F\xBB", -1))
+        {
+            /* offer the five skin tones for the waving hand */
+        }
+
+    NOTES
+        New in V7: check the library version before calling it.
+
+    SEE ALSO
+        URPDC_TextSizeUTF8, URPDrawTextUTF8

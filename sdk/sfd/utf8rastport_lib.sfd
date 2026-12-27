@@ -1,4 +1,4 @@
-==id $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
+==id $VER: utf8rastport_lib.sfd 7.0 (17.12.2026)
 * "utf8rastport.library"
 ==base _URPBase
 ==basetype struct Library *
@@ -87,4 +87,9 @@ VOID URPGS_RemoveGlyph( struct URPGlyphSet *gs, ULONG codepoint ) (a0,d0)
 VOID URPArgbDrawTextUTF8( CONST struct URPImage *target,
 	struct URPDrawContext *dc, struct URPTextPos *pos,
 	CONST STRPTR utf8, ULONG maxChars ) (a0,a1,a2,a3,d0)
+*
+*------ Emoji sequences (V7) ------
+*
+BOOL URPDC_IsSingleGlyphUTF8( struct URPDrawContext *dc, CONST STRPTR utf8,
+	LONG maxChars ) (a0,a1,d0)
 ==end

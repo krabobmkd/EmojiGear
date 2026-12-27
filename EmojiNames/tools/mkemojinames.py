@@ -5,10 +5,13 @@ usage: mkemojinames.py --cldr data/cldr --font ../Fonts/NotoColorEmoji32.ttf \
                        --out index en fr es de it pl
        mkemojinames.py --fold-header emojinames_fold.h
 
-Needs python3-fonttools. Only emojis made of one codepoint and present in the
-font are kept, because utf8rastport.library does not compose sequences yet.
+Needs python3-fonttools. Kept: the emojis the font draws as one glyph, one
+codepoint or a sequence (ZWJ, flag, keycap: utf8rastport.library V7 draws them
+through the font's GSUB ligatures). Not kept: skin tone variants, EmojiGear
+offers the tones of an emoji itself. Names come from CLDR annotations, and
+annotationsDerived for sequences (ann_derived_<lang>.json).
 
-File format, version 1. All big-endian, all offsets from start of file:
+File format, version 2. All big-endian, all offsets from start of file:
 
   header (48 bytes)
      0 'EMNX'     4 u16 version      6 u16 header size
@@ -27,15 +30,19 @@ File format, version 1. All big-endian, all offsets from start of file:
   word records, even aligned:
      u8 wordLen; u8 emojiCount; char word[]; pad; u16 emoji[]
      emoji = score << 11 | emoji number, best score first.
-  emoji table, sorted by codepoint (this is also the reverse index):
-     { u32 codepoint | 0x80000000 if it needs U+FE0F; u32 name offset }
-  names: zero-terminated UTF-8
+  emoji table, sorted by the UTF-8 bytes of the emojis without their U+FE0F
+  (this is also the reverse index):
+     { u32 emoji offset; u32 name offset }
+  strings: zero-terminated UTF-8, the emojis as they should be written (with
+     U+FE0F where it is needed for the colour form), and their names.
 """
 import argparse, json, os, re, struct, unicodedata
 from collections import defaultdict
 
 SPLIT = 64
 HEADER = 48
+VERSION = 2
+TONES = range(0x1F3FB, 0x1F400)
 SPECIAL = {'œ': 'oe', 'æ': 'ae', 'ß': 'ss', 'ø': 'o', 'ł': 'l', 'đ': 'd',
            'ð': 'd', 'þ': 'th', 'ı': 'i', 'ħ': 'h', 'ŧ': 't', 'ŋ': 'n',
            'ĸ': 'k', 'ŉ': 'n', 'ĳ': 'ij', 'ſ': 's'}
@@ -77,23 +84,78 @@ def write_fold_header(path):
         o.write('};\n')
 
 
-def load_emojis(cldr, font):
-    """{codepoint: needs U+FE0F}"""
+def text(key):
+    return ''.join(map(chr, key))
+
+
+def font_glyphs(font):
+    """The font's cmap, and the codepoint sequences its GSUB ligatures draw
+    as one glyph, as tuples without U+FE0F (utf8rastport skips it)."""
     from fontTools.ttLib import TTFont
-    cmap = TTFont(font, lazy=True).getBestCmap()
+    f = TTFont(font)
+    cmap = f.getBestCmap()
+    rev = {g: c for c, g in cmap.items()}
+    seqs = set()
+    if 'GSUB' in f:
+        for lookup in f['GSUB'].table.LookupList.Lookup:
+            for st in lookup.SubTable:
+                st = getattr(st, 'ExtSubTable', st)
+                for first, ligs in getattr(st, 'ligatures', {}).items():
+                    for lig in ligs:
+                        g = [first] + list(lig.Component)
+                        if all(x in rev for x in g):
+                            seqs.add(tuple(rev[x] for x in g))
+    return cmap, seqs
+
+
+def load_emojis(cldr, font):
+    """{key: text}: key is the codepoint tuple without U+FE0F, text the
+    fully-qualified emoji, as it should be written."""
+    cmap, seqs = font_glyphs(font)
     out = {}
     for line in open(os.path.join(cldr, 'emoji-test.txt'), encoding='utf8'):
         m = re.match(r'([0-9A-F ]+?)\s*; fully-qualified', line)
         if m:
             s = [int(x, 16) for x in m[1].split()]
-            base = [c for c in s if c != 0xFE0F]
-            if len(base) == 1 and base[0] in cmap:
-                out[base[0]] = len(s) > 1
+            key = tuple(c for c in s if c != 0xFE0F)
+            if any(c in TONES for c in key):
+                continue
+            if (key in seqs) if len(key) > 1 else (key[0] in cmap):
+                out[key] = text(s)
     return out
 
 
 def emojis_in(s):
-    return [ord(c) for c in s if not c.isspace() and c != '️']
+    """Split a string of emojis into keys: a codepoint, with what joins it
+    (ZWJ and the next one, keycap, skin tone, tags, second flag letter)."""
+    out, cur = [], []
+    for c in (ord(x) for x in s if not x.isspace()):
+        if c == 0xFE0F:
+            continue
+        if cur and (c in (0x200D, 0x20E3) or c in TONES or
+                    0xE0020 <= c <= 0xE007F or cur[-1] == 0x200D or
+                    (len(cur) == 1 and 0x1F1E6 <= cur[0] <= 0x1F1FF and
+                     0x1F1E6 <= c <= 0x1F1FF)):
+            cur.append(c)
+        else:
+            if cur:
+                out.append(tuple(cur))
+            cur = [c]
+    if cur:
+        out.append(tuple(cur))
+    return out
+
+
+def load_annotations(cldr, lang):
+    """{emoji without U+FE0F: annotation}, the main file over the derived one"""
+    ann = {}
+    for name, root in (('ann_derived_%s.json', 'annotationsDerived'),
+                       ('ann_%s.json', 'annotations')):
+        path = os.path.join(cldr, name % lang)
+        if os.path.exists(path):
+            for k, v in json.load(open(path, encoding='utf8'))[root]['annotations'].items():
+                ann[k.replace('\ufe0f', '')] = v
+    return ann
 
 
 def load_popularity(path):
@@ -112,12 +174,11 @@ def checksum(b):
 
 
 def build(lang, args, emojis, pop):
-    ann = json.load(open(os.path.join(args.cldr, 'ann_%s.json' % lang),
-                         encoding='utf8'))['annotations']['annotations']
-    ann = {k.replace('️', ''): v for k, v in ann.items()}
-    cps = sorted(cp for cp in emojis if 'tts' in ann.get(chr(cp), {}))
-    for cp in set(emojis) - set(cps):
-        print('  %s: no name for U+%X, skipped' % (lang, cp))
+    ann = load_annotations(args.cldr, lang)
+    # sorted as their UTF-8 bytes: the C side searches names this way
+    cps = sorted(k for k in emojis if 'tts' in ann.get(text(k), {}))
+    for k in sorted(set(emojis) - set(cps)):
+        print('  %s: no name for %s, skipped' % (lang, ' '.join('U+%X' % c for c in k)))
     num = {cp: i for i, cp in enumerate(cps)}
     assert len(cps) <= 2048
 
@@ -130,7 +191,7 @@ def build(lang, args, emojis, pop):
         words[word][cp] = max(score, words[word].get(cp, 0))
 
     for cp in cps:
-        a = ann[chr(cp)]
+        a = ann[text(cp)]
         name = words_of(a['tts'][0], stop)
         for w in name:
             add(w, cp, 16 if len(name) == 1 else 12)
@@ -148,7 +209,7 @@ def build(lang, args, emojis, pop):
                         if cp in num:
                             add(w, cp, 6)
                         else:
-                            print('  %s: U+%X not in font, ignored' % (extra, cp))
+                            print('  %s: %s not in font, ignored' % (extra, text(cp)))
 
     # word records
     allwords = sorted(words)
@@ -204,14 +265,15 @@ def build(lang, args, emojis, pop):
     names_off = emoji_off + 8 * len(cps)
     etab, names = bytearray(), bytearray()
     for cp in cps:
-        etab += struct.pack('>II', cp | (0x80000000 if emojis[cp] else 0),
-                            names_off + len(names))
-        names += unicodedata.normalize('NFC', ann[chr(cp)]['tts'][0]).encode() + b'\0'
+        emoji = names_off + len(names)
+        names += emojis[cp].encode() + b'\0'
+        etab += struct.pack('>II', emoji, names_off + len(names))
+        names += unicodedata.normalize('NFC', ann[text(cp)]['tts'][0]).encode() + b'\0'
     names += b'\0' * (-(names_off + len(names)) & 3)
     size = names_off + len(names)
 
     def header(ck):
-        return struct.pack('>4sHHIIIIIHHII8s', b'EMNX', 1, HEADER, size, ck,
+        return struct.pack('>4sHHIIIIIHHII8s', b'EMNX', VERSION, HEADER, size, ck,
                            HEADER, words_off, words_end, len(cps), len(allwords),
                            emoji_off, names_off, lang.encode())
     body = tab + bytes(recs) + b'\0' * (emoji_off - words_end) + bytes(etab) + bytes(names)

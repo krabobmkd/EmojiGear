@@ -4,7 +4,7 @@
 #define CLIB_UTF8RASTPORT_PROTOS_H
 
 /*
-**   $VER: utf8rastport_protos.h $VER: utf8rastport_lib.sfd 7.0 (12.12.2026) $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
+**   $VER: utf8rastport_protos.h $VER: utf8rastport_lib.sfd 7.0 (17.12.2026) $VER: utf8rastport_lib.sfd 7.0 (17.12.2026)
 **
 **   C prototypes. For use with 32 bit integers only.
 **
@@ -86,6 +86,10 @@ VOID URPGS_RemoveGlyph(struct URPGlyphSet * gs, ULONG codepoint);
 /*------ Drawing to a 32-bit buffer (V7) ------*/
 
 VOID URPArgbDrawTextUTF8(CONST struct URPImage * target, struct URPDrawContext * dc, struct URPTextPos * pos, CONST STRPTR utf8, ULONG maxChars);
+
+/*------ Emoji sequences (V7) ------*/
+
+BOOL URPDC_IsSingleGlyphUTF8(struct URPDrawContext * dc, CONST STRPTR utf8, LONG maxChars);
 
 #ifdef __cplusplus
 }

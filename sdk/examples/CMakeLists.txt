@@ -46,6 +46,10 @@ target_include_directories(testkclicktabpages PUBLIC
 )
 target_compile_options(testkclicktabpages PRIVATE ${AMIGA_COMPILER_OPTIONS} -Wall)
 
+# prints what the system tells about the MapRawKey() 8-bit charset
+add_executable(testcharsetprobe testcharsetprobe.c)
+target_compile_options(testcharsetprobe PRIVATE ${AMIGA_COMPILER_OPTIONS} -Wall)
+
 
 # MUI SDK path – adjust if your MUI headers are elsewhere
 set(MUI_INCLUDE_DIR "/home/krabob/Code/Amiga/MUI-5.0-20210831-os3/SDK/MUI/C/include"

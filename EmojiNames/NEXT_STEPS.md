@@ -59,6 +59,7 @@ Optional: show `EmojiNames_GetName()` of the first emoji in the status message.
 
 - `data/popularity.txt` is a hand-made guess: tune it with real use.
 - `data/extra_<lang>.txt` only exists for English.
-- Flags, families and skin tones: need sequence (GSUB) support in
-  utf8rastport.library first.
+- Flags, families, ZWJ sequences: in the index since format version 2. Skin
+  tones: offered by the status bar (tone strip), except for the sequences that
+  take one tone per person (couples, kiss, people holding hands).
 - Remember the emojis picked by the user and show them first.

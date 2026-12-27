@@ -9,4 +9,6 @@ mkdir -p "$DEST"
 curl -sfL -o "$DEST/emoji-test.txt" https://unicode.org/Public/emoji/latest/emoji-test.txt
 for L in "$@"; do
     curl -sfL -o "$DEST/ann_$L.json" "$BASE/cldr-annotations-full/annotations/$L/annotations.json"
+    # names of sequences: flags, keycaps, families...
+    curl -sfL -o "$DEST/ann_derived_$L.json" "$BASE/cldr-annotations-derived-full/annotationsDerived/$L/annotations.json"
 done

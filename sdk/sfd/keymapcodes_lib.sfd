@@ -1,0 +1,27 @@
+==id $VER: keymapcodes_lib.sfd 1.0 (27.12.2026)
+* "keymapcodes.library"
+==base _KeymapCodesBase
+==basetype struct Library *
+==libname keymapcodes.library
+==bias 30
+==include <exec/libraries.h>
+==include <exec/types.h>
+==include <devices/keymap.h>
+==include <libraries/keymapcodes.h>
+==public
+==version 1
+*
+*------ Detection (call it from a Process) ------
+*
+ULONG KMC_GetKeymapCodeSet( CONST struct KeyMap *keyMap ) (a0)
+*
+*------ Conversions (pure, callable from any task) ------
+*
+ULONG KMC_CodeToUnicode( ULONG codeSet, ULONG code ) (d0,d1)
+ULONG KMC_UnicodeToCode( ULONG codeSet, ULONG unicode ) (d0,d1)
+*
+*------ Charset names ------
+*
+CONST_STRPTR KMC_CodeSetName( ULONG codeSet ) (d0)
+ULONG KMC_CodeSetFromName( CONST_STRPTR name ) (a0)
+==end

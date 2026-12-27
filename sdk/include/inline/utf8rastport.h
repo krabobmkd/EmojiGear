@@ -128,4 +128,8 @@ typedef ULONG _sfdc_vararg;
       LP5NR(0xba, URPArgbDrawTextUTF8 , CONST struct URPImage *, ___target, a0, struct URPDrawContext *, ___dc, a1, struct URPTextPos *, ___pos, a2, CONST STRPTR, ___utf8, a3, ULONG, ___maxChars, d0,\
       , UTF8RASTPORT_BASE_NAME)
 
+#define URPDC_IsSingleGlyphUTF8(___dc, ___utf8, ___maxChars) \
+      LP3(0xc0, BOOL, URPDC_IsSingleGlyphUTF8 , struct URPDrawContext *, ___dc, a0, CONST STRPTR, ___utf8, a1, LONG, ___maxChars, d0,\
+      , UTF8RASTPORT_BASE_NAME)
+
 #endif /* !_INLINE_UTF8RASTPORT_H */

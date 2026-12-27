@@ -20,8 +20,12 @@ for path in sys.argv[2:]:
     qs |= {a + b for a in map(chr, range(97, 123)) for b in map(chr, range(97, 123))}
     qs |= {q + x for q in list(qs) for x in 'aqz'}
     qs = sorted(q for q in qs if len(q) < 31)
-    names = [(chr(c & 0x1FFFFF), d[o:d.index(b'\0', o)].decode()) for c, o in emo
-             if c & 0x1FFFFF >= 0x800]
+    def string(o):
+        return d[o:d.index(b'\0', o)].decode()
+    # the reverse index must be sorted as the C side searches it
+    keys = [string(e).replace('\ufe0f', '').encode() for e, _ in emo]
+    assert keys == sorted(keys) and len(set(keys)) == len(keys)
+    names = [(string(e), string(o)) for e, o in emo if ord(string(e)[0]) >= 0x800]
     inp = '\n'.join(qs + [c for c, _ in names]) + '\n'
     out = subprocess.run([exe, path], input=inp, capture_output=True, encoding='utf8')
     assert out.returncode == 0, out.stderr
@@ -33,9 +37,9 @@ for path in sys.argv[2:]:
         for w, em in words[a:bisect.bisect_left(words, (q + '~',))]:
             if w.startswith(q):
                 for v in em:
-                    cp = emo[v & 2047][0] & 0x1FFFFF
+                    cp = v & 2047
                     best[cp] = max(best.get(cp, 0), (v >> 11) + (BONUS if w == q else 0))
-        got = [(int(a, 16), int(b)) for a, b in re.findall(r'U\+([0-9A-F]+)/(\d+)', line)]
+        got = [(int(a), int(b)) for a, b in re.findall(r'#(\d+)/(\d+)', line)]
         want = sorted(best.values(), reverse=True)[:8]
         # equal scores may come in any order
         assert [s for _, s in got] == want, (q, got, want)

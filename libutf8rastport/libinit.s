@@ -100,6 +100,8 @@ CALL	MACRO
 
 	XREF _URPArgbDrawTextUTF8
 
+	XREF _URPDC_IsSingleGlyphUTF8
+
 	XREF _CLibInit
 	XREF _CLibClose
 	XREF _CLibExpunge
@@ -188,6 +190,7 @@ LibFuncTable:
 	DC.L	_URPGS_SetGlyph
 	DC.L	_URPGS_RemoveGlyph
 	DC.L	_URPArgbDrawTextUTF8
+	DC.L	_URPDC_IsSingleGlyphUTF8
 
 	DC.L	-1 ; end marker
 

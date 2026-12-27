@@ -927,6 +927,18 @@ void uted_line_build_metrics(UniTextEditorLine *line, UniTextEditorData *inst)
     }
 }
 
+/* Move a draw start back to the first code point of its glyph. Code points
+ * with no width of their own -- the rest of an emoji sequence drawn as one
+ * glyph (skin tone, ZWJ...), a variation selector -- have the offset of the
+ * END of that glyph (URPDC_HorizontalOffsetArrayUTF8), the same as the next
+ * code point: drawing from one of them would draw it alone, e.g. a skin tone
+ * swatch after its emoji. offs has an entry at i + 1. */
+static ULONG uted_glyph_start(const LONG *offs, ULONG i, ULONG minChar)
+{
+    while (i > minChar && offs[i] >= offs[i + 1]) i--;
+    return i;
+}
+
 /* =========================================================================
  * uted_line_render_chunk
  *
@@ -1027,6 +1039,8 @@ void uted_line_render_chunk(UniTextEditorData *inst,
                         else hi = mid;
                     }
                     sc = (lo > run->startChar) ? lo - 1 : run->startChar;
+                    sc = uted_glyph_start(line->charXOffsets, sc,
+                                          run->startChar);
                 }
 
                 startByte = uted_char_to_byte(line->utf8, line->byteUsed, sc);
@@ -1102,6 +1116,7 @@ void uted_line_render_chunk(UniTextEditorData *inst,
                     else                                               hi = mid;
                 }
                 startChar = (lo > 0) ? lo - 1 : 0;
+                startChar = uted_glyph_start(line->charXOffsets, startChar, 0);
             }
 
             startByte = uted_char_to_byte(line->utf8, line->byteUsed, startChar);

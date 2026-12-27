@@ -415,22 +415,6 @@ int uted_manage_rawkey_keycode(Class *cl, Object *o,ULONG codedata, struct Gadge
 
 }
 
-/* ISO 8859-2 (Latin-2) codepoint table for bytes 0xA0–0xFF.
- * Bytes 0x80–0x9F are C1 controls; silently ignored below. */
-static const ULONG latin2_uni[96] = {
-    /* A0 */ 0x00A0, 0x0104, 0x02D8, 0x0141, 0x00A4, 0x013D, 0x015A, 0x00A7,
-    /* A8 */ 0x00A8, 0x0160, 0x015E, 0x0164, 0x0179, 0x00AD, 0x017D, 0x017B,
-    /* B0 */ 0x00B0, 0x0105, 0x02DB, 0x0142, 0x00B4, 0x013E, 0x015B, 0x02C7,
-    /* B8 */ 0x00B8, 0x0161, 0x015F, 0x0165, 0x017A, 0x02DD, 0x017E, 0x017C,
-    /* C0 */ 0x0154, 0x00C1, 0x00C2, 0x0102, 0x00C4, 0x0139, 0x0106, 0x00C7,
-    /* C8 */ 0x010C, 0x00C9, 0x0118, 0x00CB, 0x011A, 0x00CD, 0x00CE, 0x010E,
-    /* D0 */ 0x0110, 0x0143, 0x0147, 0x00D3, 0x00D4, 0x0150, 0x00D6, 0x00D7,
-    /* D8 */ 0x0158, 0x016E, 0x00DA, 0x0170, 0x00DC, 0x00DD, 0x0162, 0x00DF,
-    /* E0 */ 0x0155, 0x00E1, 0x00E2, 0x0103, 0x00E4, 0x013A, 0x0107, 0x00E7,
-    /* E8 */ 0x010D, 0x00E9, 0x0119, 0x00EB, 0x011B, 0x00ED, 0x00EE, 0x010F,
-    /* F0 */ 0x0111, 0x0144, 0x0148, 0x00F3, 0x00F4, 0x0151, 0x00F6, 0x00F7,
-    /* F8 */ 0x0159, 0x016F, 0x00FA, 0x0171, 0x00FC, 0x00FD, 0x0163, 0x02D9
-};
 
 /*
  *  "locale-translated" keycode managmet
@@ -541,32 +525,17 @@ int uted_manage_vanilla_keycode(Class *cl, Object *o,ULONG codedata, struct Gadg
             u[0] = (char)ch;
             UniTextEditor_DoInsertText(cl, o, u, 1);
             result = 1;
-        } else if (ch >= 0xA0) {
-            /* Extended char: decode to Unicode codepoint then UTF-8 */
-            ULONG cp;
-            if (inst->vanillaAnsiCode == UTED_VANILLAKEY_LATIN2)
-                cp = latin2_uni[ch - 0xA0];
-            else
-                cp = (ULONG)ch; /* Latin-1: byte == codepoint */
-
-            char u[4];
-            ULONG ul;
-            if (cp < 0x80) {
-                u[0] = (char)cp; ul = 1;
-            } else if (cp < 0x800) {
-                u[0] = (char)(0xC0 | (cp >> 6));
-                u[1] = (char)(0x80 | (cp & 0x3F));
-                ul = 2;
-            } else {
-                u[0] = (char)(0xE0 | (cp >> 12));
-                u[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
-                u[2] = (char)(0x80 | (cp & 0x3F));
-                ul = 3;
+        } else if (ch >= 0x80) {
+            /* Byte of the keymap charset: to Unicode, then UTF-8.
+             * 0 for C1 controls and bytes without a character. */
+            ULONG cp = uted_byte_to_unicode(inst->vanillaAnsiCode, ch);
+            if (cp) {
+                char u[4];
+                ULONG ul = uted_unicode_to_utf8(cp, u);
+                UniTextEditor_DoInsertText(cl, o, u, (LONG)ul);
+                result = 1;
             }
-            UniTextEditor_DoInsertText(cl, o, u, (LONG)ul);
-            result = 1;
         }
-        /* 0x80–0x9F: C1 controls, silently ignored */
     }
     return result;
 }

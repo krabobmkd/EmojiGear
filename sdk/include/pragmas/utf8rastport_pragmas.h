@@ -3,7 +3,7 @@
 #define PRAGMAS_UTF8RASTPORT_PRAGMAS_H
 
 /*
-**   $VER: utf8rastport_pragmas.h $VER: utf8rastport_lib.sfd 7.0 (12.12.2026) $VER: utf8rastport_lib.sfd 7.0 (12.12.2026)
+**   $VER: utf8rastport_pragmas.h $VER: utf8rastport_lib.sfd 7.0 (17.12.2026) $VER: utf8rastport_lib.sfd 7.0 (17.12.2026)
 **
 **   Direct ROM interface (pragma) definitions.
 **
@@ -188,6 +188,12 @@
 #endif /* __CLIB_PRAGMA_LIBCALL */
 #ifdef __CLIB_PRAGMA_AMICALL
  #pragma amicall(URPBase, 0xba, URPArgbDrawTextUTF8(a0,a1,a2,a3,d0))
+#endif /* __CLIB_PRAGMA_AMICALL */
+#ifdef __CLIB_PRAGMA_LIBCALL
+ #pragma libcall URPBase URPDC_IsSingleGlyphUTF8 c0 09803
+#endif /* __CLIB_PRAGMA_LIBCALL */
+#ifdef __CLIB_PRAGMA_AMICALL
+ #pragma amicall(URPBase, 0xc0, URPDC_IsSingleGlyphUTF8(a0,a1,d0))
 #endif /* __CLIB_PRAGMA_AMICALL */
 
 #endif /* PRAGMAS_UTF8RASTPORT_PRAGMAS_H */

@@ -4,47 +4,26 @@
 #include <string.h>
 #include "emojinames.h"
 
-static void putUtf8(unsigned long c)
+/* Text that does not start with a latin letter is taken as an emoji */
+static int isEmoji(const char *s)
 {
-    if (c < 0x80) putchar((int)c);
-    else if (c < 0x800) { putchar(0xC0 | (c >> 6)); putchar(0x80 | (c & 63)); }
-    else {
-        if (c < 0x10000) putchar(0xE0 | (c >> 12));
-        else { putchar(0xF0 | (c >> 18)); putchar(0x80 | ((c >> 12) & 63)); }
-        putchar(0x80 | ((c >> 6) & 63)); putchar(0x80 | (c & 63));
-    }
-}
-
-/* First codepoint if it is 3 or 4 bytes long, else 0 */
-static unsigned long bigCodepoint(const char *s)
-{
-    const unsigned char *p = (const unsigned char *)s;
-    if (p[0] >= 0xF0 && p[1] && p[2] && p[3])
-        return ((p[0] & 7UL) << 18) | ((p[1] & 63UL) << 12) | ((p[2] & 63UL) << 6) | (p[3] & 63UL);
-    if (p[0] >= 0xE0 && p[1] && p[2])
-        return ((p[0] & 15UL) << 12) | ((p[1] & 63UL) << 6) | (p[2] & 63UL);
-    return 0;
+    return ((const unsigned char *)s)[0] >= 0xE0;
 }
 
 static void query(const EmojiNames *en, const char *s)
 {
     EmojiNameMatch m[8];
-    unsigned long  cp = bigCodepoint(s);
     int            i, n;
 
-    if (cp) {
-        const char *name = EmojiNames_GetName(en, cp);
+    if (isEmoji(s)) {
+        const char *name = EmojiNames_GetName(en, s);
         printf("%s = %s\n", s, name ? name : "(unknown)");
         return;
     }
     n = EmojiNames_Search(en, s, (int)strlen(s), m, 8);
     printf("%s:", s);
-    for (i = 0; i < n; i++) {
-        putchar(' ');
-        putUtf8(m[i].codepoint);
-        if (m[i].needsFE0F) putUtf8(0xFE0F);
-        printf(" U+%lX/%u", m[i].codepoint, m[i].score);
-    }
+    for (i = 0; i < n; i++)
+        printf(" %s #%u/%u", m[i].utf8, m[i].number, m[i].score);
     putchar('\n');
 }
 

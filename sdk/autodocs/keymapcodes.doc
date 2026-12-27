@@ -1,0 +1,211 @@
+TABLE OF CONTENTS
+
+keymapcodes.library/--background--
+keymapcodes.library/KMC_CodeSetFromName
+keymapcodes.library/KMC_CodeSetName
+keymapcodes.library/KMC_CodeToUnicode
+keymapcodes.library/KMC_GetKeymapCodeSet
+keymapcodes.library/KMC_UnicodeToCode
+
+keymapcodes.library/--background--         keymapcodes.library/--background--
+
+    PURPOSE
+        keymap.library MapRawKey() and IDCMP_VANILLAKEY give one byte per
+        character, in the 8-bit charset of the keymap: ISO-8859-1 for
+        most keymaps, ISO-8859-2 in Central Europe, Amiga-1251 for the
+        Russian keymaps of AmigaOS 3.2, ... No system call tells which
+        one on AmigaOS 3.x. This library guesses it, and converts those
+        bytes to and from Unicode, for applications that work in Unicode
+        (UTF-8 editors, network clients).
+
+    CHARSET NUMBERS
+        Charsets are identified by their IANA MIBenum number
+        (https://www.iana.org/assignments/character-sets), like
+        locale.library loc_CodeSet and the CSET chunk of catalogs.
+        <libraries/keymapcodes.h> defines KMC_CODESET_xxx for the V1
+        charsets: ISO-8859-1, -2, -5, -7, -9, -13, -15, -16, KOI8-R,
+        Amiga-1251, windows-1250, -1251, -1252.
+        0 is read as ISO-8859-1, as locale.library does.
+
+    AMIGA-1251
+        The Russian charset of AmigaOS 3.x is not windows-1251. Bytes
+        0xC0-0xFF are the same Cyrillic letters, but 0xA0-0xBF are
+        ISO-8859-1 except 0xA4 (euro sign), 0xA8 (Cyrillic capital IO),
+        0xAA (numero sign) and 0xB8 (Cyrillic small IO). This is what
+        the OS3.2 Locale-RU fonts and keymaps use.
+
+    OPTIONAL LIBRARY
+        Applications should keep working without it: if OpenLibrary()
+        fails, read the keymap bytes as ISO-8859-1.
+
+    TASKS
+        KMC_GetKeymapCodeSet() should be called from a Process. All the
+        other functions only read constant tables: any task can call
+        them, input.device too (BOOPSI GM_HANDLEINPUT).
+
+keymapcodes.library/KMC_CodeSetFromName       keymapcodes.library/KMC_CodeSetFromName
+
+    NAME
+        KMC_CodeSetFromName -- Charset number of a charset name. (V1)
+
+    SYNOPSIS
+        codeSet = KMC_CodeSetFromName(name)
+        D0                            A0
+
+        ULONG KMC_CodeSetFromName(CONST_STRPTR name);
+
+    FUNCTION
+        Finds the IANA number of a charset name: the MIME name
+        ("ISO-8859-2", "Amiga-1251", "windows-1251", "KOI8-R") or a
+        common alias ("latin2", "cp1251"). Case, '-', '_' and spaces are
+        ignored, so "iso_8859-2" and "LATIN2" work too. A decimal number
+        ("2104") is accepted if the library supports that charset.
+
+    INPUTS
+        name - charset name, NUL-terminated. NULL is accepted.
+
+    RESULT
+        codeSet - IANA number, or 0 if the name is unknown or the charset
+                  is not supported.
+
+    SEE ALSO
+        KMC_CodeSetName()
+
+keymapcodes.library/KMC_CodeSetName               keymapcodes.library/KMC_CodeSetName
+
+    NAME
+        KMC_CodeSetName -- MIME name of a charset. (V1)
+
+    SYNOPSIS
+        name = KMC_CodeSetName(codeSet)
+        D0                     D0
+
+        CONST_STRPTR KMC_CodeSetName(ULONG codeSet);
+
+    FUNCTION
+        Gives the MIME name of a charset, for example "Amiga-1251" for
+        2104. Also tells whether the library supports a charset.
+
+    INPUTS
+        codeSet - IANA number. 0 means ISO-8859-1.
+
+    RESULT
+        name - read-only name, or NULL if the charset is not supported.
+
+    SEE ALSO
+        KMC_CodeSetFromName()
+
+keymapcodes.library/KMC_CodeToUnicode           keymapcodes.library/KMC_CodeToUnicode
+
+    NAME
+        KMC_CodeToUnicode -- Unicode of one byte of a charset. (V1)
+
+    SYNOPSIS
+        unicode = KMC_CodeToUnicode(codeSet, code)
+        D0                          D0       D1
+
+        ULONG KMC_CodeToUnicode(ULONG codeSet, ULONG code);
+
+    FUNCTION
+        Converts one byte, for example a MapRawKey() result, to its
+        Unicode code point. Bytes 0x00-0x7F are ASCII in every charset.
+
+    INPUTS
+        codeSet - IANA number, typically from KMC_GetKeymapCodeSet().
+                  An unsupported charset is read as ISO-8859-1.
+        code    - the byte, 0x00-0xFF.
+
+    RESULT
+        unicode - the code point, or 0 if the byte has no character in
+                  the charset or code is above 0xFF.
+
+    NOTES
+        In the ISO-8859-x charsets, bytes 0x80-0x9F are the C1 control
+        codes U+0080-U+009F. Text editors usually ignore them.
+        Safe from any task.
+
+    EXAMPLE
+        UBYTE buf[4];
+        LONG n = MapRawKey(ie, buf, sizeof(buf), NULL);
+        if (n == 1)
+            unicode = KMC_CodeToUnicode(codeSet, buf[0]);
+
+    SEE ALSO
+        KMC_UnicodeToCode(), KMC_GetKeymapCodeSet()
+
+keymapcodes.library/KMC_GetKeymapCodeSet     keymapcodes.library/KMC_GetKeymapCodeSet
+
+    NAME
+        KMC_GetKeymapCodeSet -- Charset of the bytes a keymap gives. (V1)
+
+    SYNOPSIS
+        codeSet = KMC_GetKeymapCodeSet(keyMap)
+        D0                             A0
+
+        ULONG KMC_GetKeymapCodeSet(CONST struct KeyMap *keyMap);
+
+    FUNCTION
+        Guesses the charset of the bytes MapRawKey() returns with this
+        keymap. In this order, the first answer wins:
+
+        1. The environment variable KeymapCodeSet, if set to a known
+           name or number: lets the user correct a wrong guess.
+           Example: SetEnv SAVE KeymapCodeSet Amiga-1251
+        2. The keymap name, for the keymaps known to use another charset
+           than the locale (V1: the Russian keymaps of the OS3.2 Locale-RU
+           disk, all Amiga-1251).
+        3. loc_CodeSet of the default locale, if not 0. AmigaOS 3.2
+           (locale.library 47.31 checked) sets it from the language,
+           e.g. 2104 for russian. AmigaOS 4 sets it too.
+        4. The environment variable Charset (AROS, some setups).
+        5. ISO-8859-1.
+
+        Only charsets the library can convert are returned.
+
+    INPUTS
+        keyMap - the keymap given to MapRawKey(), or NULL for the default
+                 keymap (the one of Input preferences).
+
+    RESULT
+        codeSet - IANA number, never 0.
+
+    NOTES
+        Call it from a Process: 1. and 4. use dos.library, they are
+        skipped when called from a plain Task.
+        The user can change the keymap or the locale while the
+        application runs: call it again when that matters, for example
+        when the window is activated.
+
+    SEE ALSO
+        KMC_CodeToUnicode(), <libraries/keymapcodes.h>
+
+keymapcodes.library/KMC_UnicodeToCode           keymapcodes.library/KMC_UnicodeToCode
+
+    NAME
+        KMC_UnicodeToCode -- Byte of a Unicode character in a charset. (V1)
+
+    SYNOPSIS
+        code = KMC_UnicodeToCode(codeSet, unicode)
+        D0                       D0       D1
+
+        ULONG KMC_UnicodeToCode(ULONG codeSet, ULONG unicode);
+
+    FUNCTION
+        Converts a Unicode code point to its byte in the charset, to save
+        or send text in a legacy 8-bit charset.
+
+    INPUTS
+        codeSet - IANA number. An unsupported charset is written as
+                  ISO-8859-1.
+        unicode - code point.
+
+    RESULT
+        code - the byte 0x01-0xFF, or 0 if the character does not exist
+               in the charset (choose a replacement like '?').
+               U+0000 gives 0 too.
+
+    NOTES
+        Safe from any task.
+
+    SEE ALSO
+        KMC_CodeToUnicode()

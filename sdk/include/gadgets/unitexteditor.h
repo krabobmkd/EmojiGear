@@ -193,7 +193,8 @@
  *               - Backspace, Delete, Return, Tab
  *               - Escape (clear selection), Ctrl+A (select all)
  *               - Ctrl+Z (undo), Ctrl+Y (redo)
- *               - Printable characters (via MapRawKey + Latin-1 → UTF-8)
+ *               - Printable characters (via MapRawKey, then the
+ *                 UTED_VanillaKeyAnsiCode charset → UTF-8)
  *
  *             NOT handled here (delegate to the application):
  *               - F1-F8 and their Shift/Ctrl variants (emoji, macros, etc.)
@@ -225,13 +226,21 @@
  *             Printable ASCII (0x20–0x7E) is inserted directly.
  *             Bytes 0x80–0xFF are decoded to Unicode according to
  *             UTED_VanillaKeyAnsiCode (default: Latin-1 / ISO 8859-1).
- *             Bytes 0x80–0x9F (C1 control range) are silently ignored. */
+ *             C1 controls (U+0080–U+009F) and bytes with no character in
+ *             the charset are silently ignored. */
 #define UTED_PutVanillaKey   (UTED_Dummy + 35)
 
-/* [ISG] (ULONG) Encoding used by UTED_PutVanillaKey for bytes 0xA0–0xFF.
+/* [ISG] (ULONG) Charset of the keymap bytes 0x80–0xFF, for UTED_PutRawKey,
+ *               UTED_PutVanillaKey and pasting non UTF-8 clipboard text.
  *               UTED_VANILLAKEY_LATIN1 (1, default) = ISO 8859-1
  *               UTED_VANILLAKEY_LATIN2 (2)          = ISO 8859-2
- *               Set this once at startup after probing the locale/keymap. */
+ *               or an IANA MIB number (KMC_CODESET_xxx, 3 and above) from
+ *               <libraries/keymapcodes.h>, typically the result of
+ *               keymapcodes.library KMC_GetKeymapCodeSet(NULL).
+ *               The gadget opens keymapcodes.library if it is installed.
+ *               Without it, only Latin-1 and Latin-2 are known and any
+ *               other value is read as Latin-1.
+ *               Set this at startup, and again if the keymap may change. */
 #define UTED_VanillaKeyAnsiCode (UTED_Dummy + 36)
 
 #define UTED_VANILLAKEY_LATIN1  1

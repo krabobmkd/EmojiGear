@@ -58,6 +58,8 @@ add_subdirectory(../libutf8rastport    ${CMAKE_CURRENT_BINARY_DIR}/libutf8rastpo
 add_subdirectory(../UniTextEditorGadget ${CMAKE_CURRENT_BINARY_DIR}/UniTextEditorGadget)
 add_subdirectory(../UniButtonGadget    ${CMAKE_CURRENT_BINARY_DIR}/UniButtonGadget)
 add_subdirectory(../KClickTabGadget    ${CMAKE_CURRENT_BINARY_DIR}/KClickTabGadget)
+# keymap charset detection + 8-bit <-> Unicode, optional at runtime
+add_subdirectory(../KeymapCodes        ${CMAKE_CURRENT_BINARY_DIR}/KeymapCodes)
 
 # emoji search by name, for egemojisearch.c
 add_subdirectory(../EmojiNames         ${CMAKE_CURRENT_BINARY_DIR}/EmojiNames)

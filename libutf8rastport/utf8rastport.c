@@ -108,6 +108,31 @@ INLINE int urp_is_variation_selector(unsigned long cp)
            (cp >= 0xE0100 && cp <= 0xE01EF);   /* Variation Selectors Supplement */
 }
 
+/* Characters that only glue an emoji sequence together. When the sequence
+ * matched a font ligature they were consumed with it (urp_get_seq_glyph);
+ * left over (unknown sequence), Unicode shows the parts side by side and
+ * the joiners stay invisible: no glyph, no width -- same as variation
+ * selectors. ZWJ, and the tag characters of subdivision flags. */
+INLINE int urp_is_zero_width(unsigned long cp)
+{
+    return urp_is_variation_selector(cp) ||
+           cp == 0x200D ||                     /* zero width joiner */
+           (cp >= 0xE0020 && cp <= 0xE007F);   /* tags */
+}
+
+/* Can (cp, next) start an emoji sequence? Only then do we look for a GSUB
+ * ligature, so ordinary text never pays for it. next is the following
+ * code point, variation selectors skipped. */
+INLINE int urp_seq_trigger(unsigned long cp, unsigned long next)
+{
+    return next == 0x200D ||                          /* ZWJ sequence */
+           (next >= 0x1F3FB && next <= 0x1F3FF) ||    /* skin tone */
+           next == 0x20E3 ||                          /* keycap */
+           (next >= 0xE0020 && next <= 0xE007F) ||    /* tag sequence */
+           (cp   >= 0x1F1E6 && cp   <= 0x1F1FF &&     /* flag: 2 regional */
+            next >= 0x1F1E6 && next <= 0x1F1FF);      /* indicators */
+}
+
 
 /* =========================================================================
  * Shared font pool
@@ -162,7 +187,10 @@ void urp_shared_fonts_cleanup(void)
     for (i = 0; i < URP_SHARED_SIZE_MAX; i++)
         if (urpSharedSizes[i].owner) FT_Done_Size(urpSharedSizes[i].ftSize);
     for (i = 0; i < URP_SHARED_FACE_MAX; i++)
-        if (urpSharedFaces[i].face) FT_Done_Face(urpSharedFaces[i].face);
+        if (urpSharedFaces[i].face) {
+            urp_gsub_free(&urpSharedFaces[i].gsub);
+            FT_Done_Face(urpSharedFaces[i].face);
+        }
     memset(urpSharedSizes, 0, sizeof(urpSharedSizes));
     memset(urpSharedFaces, 0, sizeof(urpSharedFaces));
     FT_Done_FreeType(urpSharedFTLib);
@@ -427,6 +455,8 @@ static struct URPSharedSize *urp_shared_font_acquire(const char *path, int point
          * wrong one. Ignore the error: if no Unicode cmap exists,
          * FreeType keeps its default choice. */
         FT_Select_Charmap(sf->face, FT_ENCODING_UNICODE);
+        /* Emoji sequence ligatures (skin tones, ZWJ, flags...), once per face. */
+        urp_gsub_load(sf->face, &sf->gsub);
         strncpy(sf->path, path, URP_PATH_MAX - 1);
         sf->path[URP_PATH_MAX - 1] = '\0';
         sf->refCount = 0;
@@ -465,6 +495,7 @@ static struct URPSharedSize *urp_shared_font_acquire(const char *path, int point
     if (sfIsNew) {
         bdbprintf("URPFONT CLOSE \"%s\" size:%ld -- size setup FAILED, closing the face we just opened\n",
                   sf->path, (LONG)pointSize);
+        urp_gsub_free(&sf->gsub);
         FT_Done_Face(sf->face); sf->face = NULL;
     }
     return NULL;
@@ -490,6 +521,7 @@ static void urp_shared_font_release(struct URPSharedSize *ss)
         if (sf->refCount == 0) {
             bdbprintf("URPFONT CLOSE \"%s\" -- last reference released, file closed for good\n",
                       sf->path);
+            urp_gsub_free(&sf->gsub);
             FT_Done_Face(sf->face); sf->face = NULL;
         } else {
             bdbprintf("URPFONT FREE  \"%s\" size:%ld -- size dropped, file still shared (faceRefs:%ld)\n",
@@ -2155,6 +2187,11 @@ static struct URPGlyphEntry *urp_get_glyph(struct URPDrawContext *dc,
                                             struct URPFontEntry **fe_out,
                                             FT_UInt             *gi_out);
 static struct URPGlyphEntry *urp_get_notfound(struct URPDrawContext *dc);
+static struct URPGlyphEntry *urp_get_glyph_seq(struct URPDrawContext *dc,
+                                                unsigned long cp,
+                                                const unsigned char **pp,
+                                                int *remaining,
+                                                int *extraOut);
 
 /* =========================================================================
  * URPDC_SetAttribsA – tag/value list attribute setter
@@ -2328,8 +2365,6 @@ void URPDC_TextSizeUTF8(REG(a0, struct URPDrawContext *dc),
     WORD                  maxAscender  = 0;
     WORD                  maxDescender = 0;
     unsigned long         cp;
-    struct URPFontEntry  *fe;
-    FT_UInt               gi;
     struct URPGlyphEntry *ge;
 
     if (!out) return;
@@ -2366,13 +2401,13 @@ void URPDC_TextSizeUTF8(REG(a0, struct URPDrawContext *dc),
             continue;
         }
 
-        /* Variation selector: no glyph, no width. */
-        if (urp_is_variation_selector(cp)) continue;
+        /* Variation selector, joiner: no glyph, no width. */
+        if (urp_is_zero_width(cp)) continue;
 
         /* Same lookup as the draw paths (image glyph set first, then the
          * fonts), so measured and drawn widths agree, and the cache is
          * warmed here, before any draw call locks a bitmap. */
-        ge = urp_get_glyph(dc, cp, &fe, &gi);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             /* Count the tofu box advance in the measured width */
             ge = urp_get_notfound(dc);
@@ -2507,8 +2542,7 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
     int                   remaining;
     LONG                 totalAdvance = 0;
     unsigned long         cp;
-    struct URPFontEntry  *fe;
-    FT_UInt               gi;
+    int                   extra;
     struct URPGlyphEntry *ge;
 
     if (!arrayout || !dc || !utf8) return;
@@ -2532,13 +2566,13 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
             continue;
         }
 
-        /* Variation selector: no glyph, no width. */
-        if (urp_is_variation_selector(cp)) continue;
+        /* Variation selector, joiner: no glyph, no width. */
+        if (urp_is_zero_width(cp)) continue;
 
         /* Same lookup as the draw paths (image glyph set first, then the
          * fonts), so measured and drawn widths agree, and the cache is
          * warmed here, before any draw call locks a bitmap. */
-        ge = urp_get_glyph(dc, cp, &fe, &gi);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, &extra);
         if (!ge) {
             /* Count the tofu box advance in the measured width */
             ge = urp_get_notfound(dc);
@@ -2548,9 +2582,50 @@ void URPDC_HorizontalOffsetArrayUTF8(REG(a0, struct URPDrawContext *dc),
 
         totalAdvance += urp_glyph_advance(dc, ge);
 
+        /* An emoji sequence is one glyph: its first code point carries the
+         * whole width, the others it used sit at its end (same as a
+         * variation selector after its base). */
+        while (extra-- > 0) *arrayout++ = totalAdvance;
     }
+}
 
+/*
+ * URPDC_IsSingleGlyphUTF8 (V7): TRUE if the string draws as exactly one
+ * glyph found in the DC's fonts or image glyph set: one character, or an
+ * emoji sequence a font has as one ligature image (base + skin tone, ZWJ
+ * sequence, flag, keycap). Variation selectors and leftover joiners don't
+ * count. FALSE for an empty string, several glyphs, a missing glyph (tofu),
+ * or a control character (newline, tab). Typical use: does this font set
+ * have a skin tone version of an emoji -- test base + U+1F3FB.
+ * Same lookup as drawing and measuring, so the answer matches what
+ * URPDrawTextUTF8 shows; the glyph is cached as a side effect.
+ */
+BOOL URPDC_IsSingleGlyphUTF8(REG(a0, struct URPDrawContext *dc),
+                             REG(a1, const char           *utf8),
+                             REG(d0, LONG                  maxChars))
+{
+    const unsigned char *p;
+    int                  remaining, glyphs = 0;
+    unsigned long        cp;
+    BOOL                 ok = TRUE;
 
+    if (!dc || !utf8) return FALSE;
+
+    ObtainSemaphore(&dc->sem);
+    p         = (const unsigned char *)utf8;
+    remaining = (maxChars < 0) ? INT_MAX : (int)maxChars;
+
+    while ((cp = urp_utf8_next(&p, &remaining)) != 0) {
+        if (urp_is_zero_width(cp)) continue;
+        if (cp < 0x20 || ++glyphs > 1 ||
+            !urp_get_glyph_seq(dc, cp, &p, &remaining, NULL)) {
+            ok = FALSE;
+            break;
+        }
+    }
+    ReleaseSemaphore(&dc->sem);
+
+    return (BOOL)(ok && glyphs == 1);
 }
 
 /* =========================================================================
@@ -2571,8 +2646,21 @@ static struct URPGlyphEntry *urp_get_font_glyph(struct URPDrawContext *dc,
     fe = NULL; gi = 0;
     ObtainSemaphore(&urpFontSem);
     for (i = 0; i < dc->numFonts; i++) {
-        gi = FT_Get_Char_Index(dc->fonts[i].shared->owner->face, (FT_ULong)cp);
-        if (gi != 0) { fe = &dc->fonts[i]; break; }
+        FT_Face face = dc->fonts[i].shared->owner->face;
+        FT_UInt g    = FT_Get_Char_Index(face, (FT_ULong)cp);
+        if (g == 0) continue;
+        /* Colour emoji fonts also map a few ASCII characters (space, digits,
+         * '#', '*': first parts of keycap sequences), at emoji width -- a
+         * blank emoji-wide space when such a font comes first. ASCII goes
+         * to the first other font that has it; the colour font keeps it
+         * only when no other font does. Keycaps are unaffected: sequences
+         * map their code points in each font separately. */
+        if (cp < 0x80 && FT_HAS_COLOR(face)) {
+            if (!fe) { fe = &dc->fonts[i]; gi = g; }
+            continue;
+        }
+        fe = &dc->fonts[i]; gi = g;
+        break;
     }
     ReleaseSemaphore(&urpFontSem);
     if (fe_out) *fe_out = fe;
@@ -2789,6 +2877,114 @@ static struct URPGlyphEntry *urp_get_notfound(struct URPDrawContext *dc)
     return ge;
 }
 
+/* =========================================================================
+ * Emoji sequences (GSUB ligatures, see urp_gsub.c)
+ * ========================================================================= */
+
+/* Cache key of a ligature glyph: above every code point (<= 0x10FFFF),
+ * below URP_CP_NOTFOUND. The shared face slot keeps two fonts' glyph
+ * indices apart; it stays the same while the DC uses that font. */
+#define URP_SEQ_KEY(faceSlot, gid) \
+    (0x40000000UL | ((ULONG)(faceSlot) << 16) | ((ULONG)(gid) & 0xFFFFUL))
+
+/*
+ * If the text at cp (first code point, already read) and *pp (what
+ * follows) is an emoji sequence one of the DC's fonts draws as a single
+ * ligature glyph, return that glyph's cache entry and step *pp/*remaining
+ * past the rest of the sequence; *extraOut = how many code points beyond
+ * cp it used (variation selectors inside the sequence included). The
+ * fonts are tried in order, each with the whole sequence mapped to its
+ * own glyphs: a keycap starts with a digit the text font has, but only
+ * the emoji font has the ligature. NULL (nothing consumed) otherwise.
+ *
+ * Also called inside the CGX draw hook: on a cache hit this does only
+ * FT_Get_Char_Index and table reads, same as urp_get_glyph; the entry
+ * itself was built beforehand by urp_warm_glyphs.
+ */
+static struct URPGlyphEntry *urp_get_seq_glyph(struct URPDrawContext *dc,
+                                               unsigned long cp,
+                                               const unsigned char **pp,
+                                               int *remaining,
+                                               int *extraOut)
+{
+    unsigned long cps[URP_SEQ_MAX];
+    UBYTE         used[URP_SEQ_MAX];  /* code points read after cp, up to cps[k] */
+    UWORD         gids[URP_SEQ_MAX];
+    const unsigned char *q;
+    int  rem, n, k, i, read, len = 0;
+    ULONG lig = 0, key = 0;
+    struct URPFontEntry  *fe = NULL;
+    struct URPGlyphEntry *ge;
+
+    /* Every code point that can follow in a sequence (ZWJ, skin tones,
+     * keycap, tags, regional indicators, variation selectors) is encoded
+     * from U+180B up, i.e. with a lead byte >= 0xE1: plain text is
+     * rejected on its next byte. */
+    if (cp < 0x80 && cp != '#' && cp != '*' && (cp < '0' || cp > '9')) return NULL;
+    if (*remaining == 0 || **pp < 0xE1) return NULL;
+
+    /* Gather the candidate sequence, skipping variation selectors. */
+    q = *pp; rem = *remaining;
+    cps[0] = cp; used[0] = 0;
+    n = 1; read = 0;
+    while (n < URP_SEQ_MAX && read < URP_SEQ_MAX * 2) {
+        unsigned long c = urp_utf8_next(&q, &rem);
+        if (c < 0x20) break;               /* end, newline, tab */
+        read++;
+        if (urp_is_variation_selector(c)) continue;
+        if (n == 1 && !urp_seq_trigger(cp, c)) return NULL;
+        cps[n] = c; used[n] = (UBYTE)read; n++;
+    }
+    if (n < 2) return NULL;
+
+    ObtainSemaphore(&urpFontSem);
+    for (i = 0; i < dc->numFonts && !fe; i++) {
+        struct URPSharedFace *sf = dc->fonts[i].shared->owner;
+        if (!sf->gsub.numLig) continue;
+        for (k = 0; k < n; k++) {
+            FT_UInt g = FT_Get_Char_Index(sf->face, (FT_ULong)cps[k]);
+            if (g == 0 || g > 0xFFFF) break;
+            gids[k] = (UWORD)g;
+        }
+        if (k < 2) continue;
+        lig = urp_gsub_match(&sf->gsub, gids, k, &len);
+        if (lig) {
+            fe  = &dc->fonts[i];
+            key = URP_SEQ_KEY(sf - urpSharedFaces, lig);
+        }
+    }
+    ReleaseSemaphore(&urpFontSem);
+    if (!fe) return NULL;
+
+    ge = urp_cache_lookup(&dc->cache, key, dc->currentStyle);
+    if (!ge) {
+        ge = urp_fill_cache_entry(dc, fe, (FT_UInt)lig, key);
+        if (!ge) return NULL;              /* out of memory: draw the parts */
+        urp_cache_insert(&dc->cache, ge);
+    }
+
+    for (k = 0; k < used[len - 1]; k++) urp_utf8_next(pp, remaining);
+    if (extraOut) *extraOut = used[len - 1];
+    return ge;
+}
+
+/* The glyph to draw at cp: an emoji sequence starting there if a font has
+ * one (stepping *pp past it, *extraOut = code points consumed beyond cp),
+ * else cp's own glyph (*extraOut = 0). NULL: draw the tofu box. */
+static struct URPGlyphEntry *urp_get_glyph_seq(struct URPDrawContext *dc,
+                                               unsigned long cp,
+                                               const unsigned char **pp,
+                                               int *remaining,
+                                               int *extraOut)
+{
+    struct URPGlyphEntry *ge;
+
+    if (extraOut) *extraOut = 0;
+    ge = urp_get_seq_glyph(dc, cp, pp, remaining, extraOut);
+    if (ge) return ge;
+    return urp_get_glyph(dc, cp, NULL, NULL);
+}
+
 
 /* =========================================================================
  * CGX true-colour draw path
@@ -2900,8 +3096,8 @@ static void urp_cgx_clip_hook_func(
                 curX += urp_tab_advance(hd->dc, curX);
                 continue;
             }
-            if (urp_is_variation_selector(cp)) continue;
-            ge = urp_get_glyph(hd->dc, cp, NULL, NULL);
+            if (urp_is_zero_width(cp)) continue;
+            ge = urp_get_glyph_seq(hd->dc, cp, &p, &remaining, NULL);
             if (!ge) {
                 if (hd->firstCall && hd->dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                     hd->dc->codeNotFound[hd->dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -2971,8 +3167,8 @@ static void urp_cgx_clip_hook_func(
                 curX += urp_tab_advance(hd->dc, curX);
                 continue;
             }
-            if (urp_is_variation_selector(cp)) continue;
-            ge = urp_get_glyph(hd->dc, cp, NULL, NULL);
+            if (urp_is_zero_width(cp)) continue;
+            ge = urp_get_glyph_seq(hd->dc, cp, &p, &remaining, NULL);
             if (!ge) {
                 if (hd->firstCall && hd->dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                     hd->dc->codeNotFound[hd->dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -3103,9 +3299,9 @@ static void urp_draw_text_cgx(struct RastPort      *rp,
             continue;
         }
 
-        if (urp_is_variation_selector(cp)) continue;
+        if (urp_is_zero_width(cp)) continue;
 
-        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                 dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -3236,9 +3432,9 @@ static void urp_draw_text_cgx_forcedmono(struct RastPort      *rp,
             continue;
         }
 
-        if (urp_is_variation_selector(cp)) continue;
+        if (urp_is_zero_width(cp)) continue;
 
-        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                 dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -3346,9 +3542,9 @@ static void urp_draw_text_clut(struct RastPort      *rp,
             continue;
         }
 
-        if (urp_is_variation_selector(cp)) continue;
+        if (urp_is_zero_width(cp)) continue;
 
-        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                 dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -3543,9 +3739,9 @@ static void urp_draw_text_clut_forcedmono(struct RastPort      *rp,
             continue;
         }
 
-        if (urp_is_variation_selector(cp)) continue;
+        if (urp_is_zero_width(cp)) continue;
 
-        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                 dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;
@@ -3711,8 +3907,8 @@ static void urp_warm_glyphs(struct URPDrawContext *dc,
         cp = urp_utf8_next(&p, &remaining);
         if (cp == 0) break;
         if (cp == 0x0a || cp == 0x09) continue;
-        if (urp_is_variation_selector(cp)) continue;
-        if (!urp_get_glyph(dc, cp, NULL, NULL))
+        if (urp_is_zero_width(cp)) continue;
+        if (!urp_get_glyph_seq(dc, cp, &p, &remaining, NULL))
             urp_get_notfound(dc);
     }
 }
@@ -3850,9 +4046,9 @@ void URPArgbDrawTextUTF8(REG(a0, const struct URPImage *target),
 
         if (cp == 0x0a) { y += lineH; x = startX; continue; }
         if (cp == 0x09) { x += urp_tab_advance(dc, x); continue; }
-        if (urp_is_variation_selector(cp)) continue;
+        if (urp_is_zero_width(cp)) continue;
 
-        ge = urp_get_glyph(dc, cp, NULL, NULL);
+        ge = urp_get_glyph_seq(dc, cp, &p, &remaining, NULL);
         if (!ge) {
             if (dc->numberOfGlyphsNotFound < MAX_CODE_NOT_FOUND)
                 dc->codeNotFound[dc->numberOfGlyphsNotFound++] = (ULONG)cp;

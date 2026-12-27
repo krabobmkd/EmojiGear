@@ -117,6 +117,7 @@ static ULONG delayedAttribs[] = {
     /* from the status bar gadget */
     ESBN_Pressed,
     ESBN_Clicked,
+    ESBN_Tone,
 
 
 };
