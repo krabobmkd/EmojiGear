@@ -1,0 +1,415 @@
+## version $VER: EmojiGear.catalog 7.1 (29.12.2026)
+## language svenska
+## codeset 0
+; Swedish translation of EmojiGear. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Window titles ----
+MSG_WINDOW_TITLE
+EmojiGear - Unicode-textredigerare
+MSG_WINDOW_TITLE_WITHFILE
+EmojiGear - %s
+MSG_WINDOW_SUBTITLE
+Unicode-textredigerare v%s
+MSG_ABOUT_TITLE
+Om EmojiGear
+MSG_KEYMAP_TITLE
+Om tangentbordslayouten
+;
+; ---- Menu Project ----
+MSG_MENU_PROJECT
+Projekt
+MSG_FILE_NEW
+Nytt
+MSG_FILE_LOAD_UTF8
+Öppna UTF-8-text...
+MSG_FILE_LOAD_LEGACY
+Öppna med kodning
+MSG_OPEN_RECENT
+Öppna senaste
+MSG_FILE_CLOSE
+Stäng
+MSG_FILE_SAVE
+Spara
+MSG_FILE_SAVE_ALL
+Spara alla
+MSG_FILE_SAVE_UTF8
+Spara som UTF-8-text...
+MSG_FILE_SAVE_ESCAPED
+Spara UTF-8 som ASCII med escapekoder...
+MSG_FILE_SAVE_LEGACY
+Spara med kodning
+MSG_FILE_ABOUT
+Om EmojiGear...
+MSG_FILE_ABOUT_KEYMAP
+Om tangentbordslayouten...
+MSG_MENU_QUIT
+Avsluta
+;
+; ---- 8-bit encodings ----
+MSG_ENC_LATIN1
+ISO-8859-1 Latin-1 (en,fr,de,es)
+MSG_ENC_LATIN2
+ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+MSG_ENC_GREEK
+ISO-8859-7 Grekiska (el)
+MSG_ENC_TURKISH
+ISO-8859-9 Latin-5 Turkiska (tr)
+MSG_ENC_AMIGA1251
+Amiga-1251 Kyrilliska (ru)
+MSG_ENC_WIN1251
+Windows-1251 Kyrilliska (ru,uk,be,bg)
+MSG_ENCSHORT_GREEK
+Grekiska
+MSG_ENCSHORT_TURKISH
+Turkiska
+;
+; ---- Menu Edit ----
+MSG_MENU_EDIT
+Redigera
+MSG_EDIT_CUT
+Klipp ut
+MSG_EDIT_COPY
+Kopiera som UTF-8
+MSG_EDIT_COPY_LEGACY
+Kopiera med kodning
+MSG_EDIT_PASTE
+Klistra in som UTF-8
+MSG_EDIT_PASTE_LEGACY
+Klistra in med kodning
+MSG_EDIT_UNDO
+Ångra
+MSG_EDIT_REDO
+Gör om
+MSG_EDIT_EMOJIBOX
+Emojilåda...
+MSG_EDIT_EMOJISEARCH
+Emojisökning
+;
+; ---- Menu Navigate ----
+MSG_MENU_NAVIGATE
+Navigera
+MSG_NAV_FIND
+Sök...
+MSG_NAV_FINDANDR
+Sök och ersätt...
+MSG_NAV_FINDNEXT
+Sök nästa
+MSG_NAV_FINDPREV
+Sök föregående
+MSG_NAV_GOTOL
+Gå till rad...
+MSG_NAV_PREVTEXT
+Föregående text
+MSG_NAV_NEXTTEXT
+Nästa text
+;
+; ---- Menu Settings ----
+MSG_SETTINGS
+Inställningar
+MSG_SETTINGS_DOTS
+Inställningar...
+MSG_FONTSETTINGS_DOTS
+Typsnittsinställningar...
+MSG_SETTINGS_WORDWRAP
+Automatisk radbrytning
+MSG_SETTINGS_FORCEMONOSPACE
+Tvinga fast teckenbredd
+MSG_SETTINGS_APPLYANSI
+Visa ANSI-sekvenser
+MSG_SETTINGS_ANSI_UNIX_COLORS
+ANSI-färger som i Unix
+MSG_SETTINGS_DISPLAYUNICODEINFO
+Visa Unicode-information
+MSG_SETTING_FONTSIZEP
+Större text
+MSG_SETTING_FONTSIZEM
+Mindre text
+;
+; ---- Requesters ----
+MSG_CLOSE_CONFIRM_TITLE
+EmojiGear - Stäng
+MSG_CLOSE_CONFIRM_BODY
+Den här filen har osparade ändringar:\n\
+%s\n\
+\n\
+Spara innan den stängs?
+MSG_CLOSE_CONFIRM_GADGETS
+Spara|Spara inte
+MSG_QUIT_CONFIRM_TITLE
+EmojiGear - Avsluta
+MSG_QUIT_CONFIRM_BODY
+En eller flera filer har osparade ändringar.\n\
+\n\
+Spara alla innan du avslutar?
+MSG_QUIT_CONFIRM_GADGETS
+Spara alla|Avsluta utan att spara
+MSG_FILE_EXTERNAL_CHANGE_TITLE
+EmojiGear - Filen har ändrats
+MSG_FILE_EXTERNAL_CHANGE_BODY
+Den här filen har ändrats av ett annat program:\n\
+%s\n\
+\n\
+Läsa in den igen? Osparade ändringar i den här fliken går förlorade.
+MSG_FILE_EXTERNAL_CHANGE_GADGETS
+Läs in igen|Avbryt
+MSG_GOTOL_TITLE
+Gå till rad
+MSG_GOTOL_PROMPT
+Ange radnummer (1-%lu):
+MSG_GOTOL_OK
+OK
+MSG_GOTOL_CANCEL
+Avbryt
+;
+; ---- Status bar, tabs ----
+MSG_STATUS_READY
+Klar
+MSG_STATUS_MODIFIED
+Ändrad
+MSG_STATUS_SAVED
+Sparad: %s
+MSG_STATUS_SAVE_FAILED
+Kunde inte spara: %s
+MSG_STATUS_SAVE_ALL_NONE
+Inget att spara
+MSG_STATUS_SAVE_ALL_DONE
+%ld/%ld fil(er) sparade
+MSG_STATUS_POSITION
+ Rad %lu, Kol %lu  |  %lu rader
+MSG_ERROR_NOMEMORY
+Slut på minne
+MSG_ERROR_OPENFILE
+Kan inte öppna filen
+MSG_ERROR_SAVEFILE
+Kan inte spara filen
+MSG_ERROR_MENU
+Menyn kunde inte skapas
+MSG_TAB_NEW_FILE
+Ny fil
+;
+; ---- Search & Replace window ----
+MSG_SEARCH_LABEL
+Sök:
+MSG_REPLACE_LABEL
+Ersätt:
+MSG_SEARCH_ERASE
+X
+MSG_SEARCH_FIND_NEXT
+Sök nästa
+MSG_SEARCH_FIND_PREV
+Sök föregående
+MSG_SEARCH_REPLACE
+Ersätt
+MSG_SEARCH_REPLACE_ALL
+Ersätt alla
+MSG_SEARCH_CASE_SENS
+Skilj på stora/små
+MSG_SEARCH_CLOSE
+Stäng
+;
+; ---- Settings window ----
+MSG_SETTINGS_EDITORDISPLAY
+Redigerarens utseende:
+MSG_SETTINGS_EDITORBGCOLOR
+Bakgrundsfärg
+MSG_SETTINGS_EDITORPENCOLOR
+Textfärg
+MSG_SETTINGS_TABSPACES
+Blanksteg per tabb
+MSG_SETTINGS_VISUALIZETABS
+Visa tabbar
+MSG_SETTINGS_TABSARESPACES
+Tabb ger blanksteg
+MSG_SETTINGS_EMOJISEARCH
+Emojisökning
+MSG_SETTINGS_EMOJISEARCH_ENGLISH
+Sök även på engelska
+;
+; ---- Font Settings window ----
+MSG_FONTSETTINGS
+Typsnittsinställningar
+MSG_FONTSETTINGS_ANTIALIAS
+Kantutjämning när det går
+MSG_FONTSETTINGS_EMOJIQUALITY
+Emojikvalitet
+MSG_FONTSETTINGS_EMOJIQ_LOW
+Låg
+MSG_FONTSETTINGS_EMOJIQ_SCALING
+Bättre skalning
+MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+Bättre + full blandning
+MSG_FONTSETTINGS_OPTIONS_GROUP
+Alternativ
+MSG_FONTSETTINGS_FONTS_GROUP
+Typsnitt
+MSG_FONTSETTINGS_PRIMARY
+Huvudtypsnitt:
+MSG_FONTSETTINGS_FALLBACK1
+Reservtypsnitt 1:
+MSG_FONTSETTINGS_FALLBACK2
+Reservtypsnitt 2:
+MSG_FONTSETTINGS_FALLBACK3
+Reservtypsnitt 3:
+MSG_FONTSETTINGS_EMOJIFONT
+Emojitypsnitt:
+MSG_FONTSETTINGS_PRESETS_GROUP
+Förval
+MSG_FONTSETTINGS_PRESET_LOW
+Enkel, 2 färger
+MSG_FONTSETTINGS_PRESET_HQ
+Hög kvalitet
+MSG_FONTSETTINGS_PRESET_MONO
+Hög kvalitet, fast bredd
+;
+; ---- Emoji Box window ----
+MSG_EMOJIBOX_TITLE
+Emojilåda
+MSG_EMOJIBOX_SET
+Grupp:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Populära emojier
+MSG_EMOJISET_URBAN
+Stadsemojier
+MSG_EMOJISET_NATURE
+Naturemojier
+MSG_EMOJISET_SYMBOLS
+Symboler
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Matlagning
+MSG_EMOJISET_CULTURE
+Kultur
+MSG_EMOJISET_YEAREVENTS
+Årets högtider
+MSG_EMOJISET_BUSINESS
+Kontor
+MSG_EMOJISET_ANIMALS
+Djur
+MSG_EMOJISET_DIACRITICS
+Diakritiska tecken
+MSG_ANSI_GROUP
+ANSI-escapesekvenser
+MSG_ANSI_BOLD
+Fet
+MSG_ANSI_ITALIC
+Kursiv
+MSG_ANSI_UNDERLINE
+Understr.
+MSG_ANSI_INVERSE
+Inverterad
+MSG_ANSI_BLUE
+Blå
+MSG_ANSI_RED
+Röd
+MSG_ANSI_GREEN
+Grön
+MSG_ANSI_YELLOW
+Gul
+MSG_ANSI_WHITE
+Vit
+MSG_ANSI_BLACK
+Svart
+MSG_ANSI_NORMAL
+Normal
+;
+; ---- "About EmojiGear" page, in UTF-8 in the catalog ----
+MSG_ABOUT_POEM
+  Till slut, på Amigans uråldriga skärm,\n\
+  blommar varje språk, så levande och varm.\n\
+  En Unicode-redigerare — äntligen är den här —\n\
+  där varje emoji stannar och varje tecken bär. 🌷\n
+MSG_ABOUT_SUBTITLE
+Unicode UTF-8-textredigerare för AmigaOS 3
+MSG_ABOUT_CREDITS
+  Skapare : Krb\n\
+  Licens  : paketet är GPL, programmet och biblioteken LGPL sedan v5.2\n\
+\n\
+  Byggt på öppna rötter, fritt som vårens bris:\n
+MSG_ABOUT_FONTS
+ De här typsnitten installeras med programmet, du kan lägga till fler:\n
+MSG_ABOUT_TOOTGLYPHS
+saknade tecken, utvalda och sammansatta från:
+MSG_ABOUT_SOURCES
+Källkoden blommar här:
+MSG_ABOUT_ISSUES
+Plantera dina buggar och önskemål här:
+MSG_ABOUT_FOOTER
+Må dina ord för alltid flyga i Amigans bris.
+;
+; ---- "About keymap" page, in UTF-8 in the catalog ----
+MSG_KEYMAP_HEADER
+Om tangentbordslayouten
+MSG_KEYMAP_INTRO
+I AmigaOS 3 finns ingen officiell funktion som ger textkodningen för den\n\
+aktuella tangentbordslayouten (keymap), så EmojiGear tar reda på den med\n\
+keymapcodes.library. Sedan OS3.2 kan den härledas ur namnet på keymapen\n\
+(keymap.resource) för de ryska, grekiska, turkiska, polska och slovenska\n\
+keymaparna på installationsdisketterna, annars ur teckenuppsättningen i\n\
+locale. På AROS ges den av miljövariabeln Charset (ENV:Charset);\n\
+keymapcodes.library läser den även på de andra systemen om den finns.\n\
+ENV:KeymapCodeSet tvingar fram kodningen på alla system, till exempel:\n\
+    SetEnv SAVE KeymapCodeSet Amiga-1251\n\
+Har du en särskild kodning och keymap kan du anpassa din egen\n\
+keymapcodes.library (källkod i KeymapCodes/ i EmojiGear).\n
+MSG_KEYMAP_NOLIBRARY
+keymapcodes.library är inte installerat: tangenterna läses som\n\
+   ISO-8859-1 (Latin-1). Installera det i LIBS: för andra keymaps.\n
+MSG_KEYMAP_OLDLIBRARY
+Detta keymapcodes.library är för gammalt för att visa hur det\n\
+   hittar kodningen. Installera det som hör till detta EmojiGear.\n
+MSG_KEYMAP_DETECTION
+Identifiering, i ordning, det första svaret gäller:
+MSG_KEYMAP_COL_STEP
+Steg
+MSG_KEYMAP_COL_VALUE
+Värde
+MSG_KEYMAP_COL_ENCODING
+Kodning
+MSG_KEYMAP_NOTREAD
+(ej läst)
+MSG_KEYMAP_NOTSET
+(ej satt)
+MSG_KEYMAP_NOTFOUND
+(hittades inte)
+MSG_KEYMAP_NOLOCALE
+(ingen locale)
+MSG_KEYMAP_STEP_NAME
+Keymapens namn
+MSG_KEYMAP_STEP_LOCALE
+Locale-CodeSet
+MSG_KEYMAP_STEP_DEFAULT
+Standard
+MSG_KEYMAP_CODESET0
+Locale-CodeSet 0 betyder ej satt (före OS3.2, AROS).
+MSG_KEYMAP_CODESETUNKNOWN
+Locale-CodeSet %lu stöds inte av keymapcodes.library.
+MSG_KEYMAP_RESULT
+Resultat:
+MSG_KEYMAP_KEYMAP
+Keymap
+MSG_KEYMAP_DETECTEDBY
+Identifierad via
+MSG_KEYMAP_BY_DEFAULT
+standard, inget hittades
+MSG_KEYMAP_BY_NAME
+keymapens namn
+MSG_KEYMAP_BY_LOCALE
+locale-CodeSet
+MSG_KEYMAP_EDITORUSES
+Redigeraren använder
+MSG_KEYMAP_CHANGED
+(identifierat vid start: keymapen eller locale har ändrats sedan dess)
+MSG_KEYMAP_LIBRARIES
+Bibliotek:
+MSG_KEYMAP_NOTOPENED
+ej öppnat
+MSG_KEYMAP_UNSUPPORTED
+stöds inte
+MSG_KEYMAP_CHARACTERS
+Tecken i %s, byte 0x80-0xFF (· = inget eller styrtecken):

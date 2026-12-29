@@ -24,4 +24,8 @@ ULONG KMC_UnicodeToCode( ULONG codeSet, ULONG unicode ) (d0,d1)
 *
 CONST_STRPTR KMC_CodeSetName( ULONG codeSet ) (d0)
 ULONG KMC_CodeSetFromName( CONST_STRPTR name ) (a0)
+*
+*------ Detection details (call it from a Process) ------
+*
+ULONG KMC_GetKeymapCodeSetInfo( CONST struct KeyMap *keyMap, struct KmcDetectInfo *info ) (a0,a1)
 ==end

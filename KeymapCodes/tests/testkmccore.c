@@ -106,6 +106,28 @@ int main(void)
         CHECK(kmc_codeset_from_keymap_name("usa") == 0, "usa");
         CHECK(kmc_codeset_from_keymap_name("usa1") == 0, "usa1");
         CHECK(kmc_codeset_from_keymap_name("pl") == 0, "pl");
+        /* names read from the OS3.2 keymap files (osloc/Keymaps) */
+        CHECK(kmc_codeset_from_keymap_name("1251_GB_RUS") == 2251, "1251_GB_RUS");
+        CHECK(kmc_codeset_from_keymap_name("1251_GB1_RUS") == 2251, "1251_GB1_RUS");
+        CHECK(kmc_codeset_from_keymap_name("1251Q_US_RUS") == 2251, "1251Q_US_RUS");
+        CHECK(kmc_codeset_from_keymap_name("T\xfcrk\xe7" "e") == 12, "Turkce latin-1");
+        CHECK(kmc_codeset_from_keymap_name("Turkce") == 12, "Turkce");
+        CHECK(kmc_codeset_from_keymap_name("slo-d") == 5, "slo-d");
+        CHECK(kmc_codeset_from_keymap_name("slo") == 0, "slo");
+        CHECK(kmc_codeset_from_keymap_name("e") == 0, "e (cat)");
+        CHECK(kmc_codeset_from_keymap_name("br3-ABNT2") == 0, "br3");
+        CHECK(kmc_codeset_from_keymap_name("f") == 0, "f");
+        CHECK(kmc_codeset_from_keymap_name("Greek") == 10, "Greek");
+        CHECK(kmc_codeset_from_keymap_name("tr") == 12, "tr");
+        CHECK(kmc_codeset_from_keymap_name("Polska") == 5, "Polska");
+        CHECK(kmc_codeset_from_keymap_name("trx") == 0, "trx");
+        CHECK(kmc_codeset_from_keymap_name("pol") == 0, "pol");
+        {
+            static const char *latin1[] = { "br", "br2", "br3-ABNT2", "e", "cdn",
+                "ch1", "ch2", "d", "dk", "f", "gb", "i", "la", "n", "po", "s", "usa2" };
+            for (i = 0; i < sizeof(latin1) / sizeof(latin1[0]); i++)
+                CHECK(kmc_codeset_from_keymap_name(latin1[i]) == 0, "%s", latin1[i]);
+        }
         CHECK(kmc_codeset_from_keymap_name(NULL) == 0, "NULL");
     }
 

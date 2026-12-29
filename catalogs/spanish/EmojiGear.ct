@@ -1,0 +1,416 @@
+## version $VER: EmojiGear.catalog 7.1 (29.12.2026)
+## language español
+## codeset 0
+; Spanish translation of EmojiGear. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Window titles ----
+MSG_WINDOW_TITLE
+EmojiGear - Editor de texto Unicode
+MSG_WINDOW_TITLE_WITHFILE
+EmojiGear - %s
+MSG_WINDOW_SUBTITLE
+Editor de texto Unicode v%s
+MSG_ABOUT_TITLE
+Acerca de EmojiGear
+MSG_KEYMAP_TITLE
+Acerca del teclado
+;
+; ---- Menu Project ----
+MSG_MENU_PROJECT
+Proyecto
+MSG_FILE_NEW
+Nuevo
+MSG_FILE_LOAD_UTF8
+Abrir texto UTF-8...
+MSG_FILE_LOAD_LEGACY
+Abrir con codificación
+MSG_OPEN_RECENT
+Abrir reciente
+MSG_FILE_CLOSE
+Cerrar
+MSG_FILE_SAVE
+Guardar
+MSG_FILE_SAVE_ALL
+Guardar todo
+MSG_FILE_SAVE_UTF8
+Guardar como texto UTF-8...
+MSG_FILE_SAVE_ESCAPED
+Guardar UTF-8 como ASCII con escapes...
+MSG_FILE_SAVE_LEGACY
+Guardar con codificación
+MSG_FILE_ABOUT
+Acerca de EmojiGear...
+MSG_FILE_ABOUT_KEYMAP
+Acerca del teclado...
+MSG_MENU_QUIT
+Salir
+;
+; ---- 8-bit encodings ----
+MSG_ENC_LATIN1
+ISO-8859-1 Latin-1 (en,fr,de,es)
+MSG_ENC_LATIN2
+ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+MSG_ENC_GREEK
+ISO-8859-7 Griego (el)
+MSG_ENC_TURKISH
+ISO-8859-9 Latin-5 Turco (tr)
+MSG_ENC_AMIGA1251
+Amiga-1251 Cirílico (ru)
+MSG_ENC_WIN1251
+Windows-1251 Cirílico (ru,uk,be,bg)
+MSG_ENCSHORT_GREEK
+Griego
+MSG_ENCSHORT_TURKISH
+Turco
+;
+; ---- Menu Edit ----
+MSG_MENU_EDIT
+Edición
+MSG_EDIT_CUT
+Cortar
+MSG_EDIT_COPY
+Copiar en UTF-8
+MSG_EDIT_COPY_LEGACY
+Copiar con codificación
+MSG_EDIT_PASTE
+Pegar en UTF-8
+MSG_EDIT_PASTE_LEGACY
+Pegar con codificación
+MSG_EDIT_UNDO
+Deshacer
+MSG_EDIT_REDO
+Rehacer
+MSG_EDIT_EMOJIBOX
+Caja de emojis...
+MSG_EDIT_EMOJISEARCH
+Búsqueda de emojis
+;
+; ---- Menu Navigate ----
+MSG_MENU_NAVIGATE
+Navegar
+MSG_NAV_FIND
+Buscar...
+MSG_NAV_FINDANDR
+Buscar y reemplazar...
+MSG_NAV_FINDNEXT
+Buscar siguiente
+MSG_NAV_FINDPREV
+Buscar anterior
+MSG_NAV_GOTOL
+Ir a la línea...
+MSG_NAV_PREVTEXT
+Texto anterior
+MSG_NAV_NEXTTEXT
+Texto siguiente
+;
+; ---- Menu Settings ----
+MSG_SETTINGS
+Ajustes
+MSG_SETTINGS_DOTS
+Ajustes...
+MSG_FONTSETTINGS_DOTS
+Ajustes de fuentes...
+MSG_SETTINGS_WORDWRAP
+Ajuste de línea
+MSG_SETTINGS_FORCEMONOSPACE
+Forzar ancho fijo
+MSG_SETTINGS_APPLYANSI
+Mostrar secuencias ANSI
+MSG_SETTINGS_ANSI_UNIX_COLORS
+Colores ANSI de Unix
+MSG_SETTINGS_DISPLAYUNICODEINFO
+Mostrar información Unicode
+MSG_SETTING_FONTSIZEP
+Aumentar el texto
+MSG_SETTING_FONTSIZEM
+Reducir el texto
+;
+; ---- Requesters ----
+MSG_CLOSE_CONFIRM_TITLE
+EmojiGear - Cerrar
+MSG_CLOSE_CONFIRM_BODY
+Este archivo tiene cambios sin guardar:\n\
+%s\n\
+\n\
+¿Guardarlo antes de cerrar?
+MSG_CLOSE_CONFIRM_GADGETS
+Guardar|No guardar
+MSG_QUIT_CONFIRM_TITLE
+EmojiGear - Salir
+MSG_QUIT_CONFIRM_BODY
+Uno o más archivos tienen cambios sin guardar.\n\
+\n\
+¿Guardarlos todos antes de salir?
+MSG_QUIT_CONFIRM_GADGETS
+Guardar todo|Salir sin guardar
+MSG_FILE_EXTERNAL_CHANGE_TITLE
+EmojiGear - Archivo modificado
+MSG_FILE_EXTERNAL_CHANGE_BODY
+Otro programa ha modificado este archivo:\n\
+%s\n\
+\n\
+¿Volver a cargarlo? Se perderán los cambios sin guardar de esta pestaña.
+MSG_FILE_EXTERNAL_CHANGE_GADGETS
+Recargar|Cancelar
+MSG_GOTOL_TITLE
+Ir a la línea
+MSG_GOTOL_PROMPT
+Número de línea (1-%lu):
+MSG_GOTOL_OK
+Aceptar
+MSG_GOTOL_CANCEL
+Cancelar
+;
+; ---- Status bar, tabs ----
+MSG_STATUS_READY
+Listo
+MSG_STATUS_MODIFIED
+Modificado
+MSG_STATUS_SAVED
+Guardado: %s
+MSG_STATUS_SAVE_FAILED
+Error al guardar: %s
+MSG_STATUS_SAVE_ALL_NONE
+Nada que guardar
+MSG_STATUS_SAVE_ALL_DONE
+%ld/%ld archivo(s) guardado(s)
+MSG_STATUS_POSITION
+ Línea %lu, Col %lu  |  %lu líneas
+MSG_ERROR_NOMEMORY
+Memoria insuficiente
+MSG_ERROR_OPENFILE
+No se puede abrir el archivo
+MSG_ERROR_SAVEFILE
+No se puede guardar el archivo
+MSG_ERROR_MENU
+No se pudo crear el menú
+MSG_TAB_NEW_FILE
+Nuevo archivo
+;
+; ---- Search & Replace window ----
+MSG_SEARCH_LABEL
+Buscar:
+MSG_REPLACE_LABEL
+Reemplazar:
+MSG_SEARCH_ERASE
+X
+MSG_SEARCH_FIND_NEXT
+Siguiente
+MSG_SEARCH_FIND_PREV
+Anterior
+MSG_SEARCH_REPLACE
+Reemplazar
+MSG_SEARCH_REPLACE_ALL
+Reemplazar todo
+MSG_SEARCH_CASE_SENS
+Distinguir mayúsculas
+MSG_SEARCH_CLOSE
+Cerrar
+;
+; ---- Settings window ----
+MSG_SETTINGS_EDITORDISPLAY
+Aspecto del editor:
+MSG_SETTINGS_EDITORBGCOLOR
+Color de fondo
+MSG_SETTINGS_EDITORPENCOLOR
+Color del texto
+MSG_SETTINGS_TABSPACES
+Espacios por tabulación
+MSG_SETTINGS_VISUALIZETABS
+Mostrar tabulaciones
+MSG_SETTINGS_TABSARESPACES
+Tab inserta espacios
+MSG_SETTINGS_EMOJISEARCH
+Búsqueda de emojis
+MSG_SETTINGS_EMOJISEARCH_ENGLISH
+Buscar también en inglés
+;
+; ---- Font Settings window ----
+MSG_FONTSETTINGS
+Ajustes de fuentes
+MSG_FONTSETTINGS_ANTIALIAS
+Suavizado si es posible
+MSG_FONTSETTINGS_EMOJIQUALITY
+Calidad de los emojis
+MSG_FONTSETTINGS_EMOJIQ_LOW
+Baja
+MSG_FONTSETTINGS_EMOJIQ_SCALING
+Mejor escalado
+MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+Mejor + transparencia
+MSG_FONTSETTINGS_OPTIONS_GROUP
+Opciones
+MSG_FONTSETTINGS_FONTS_GROUP
+Fuentes
+MSG_FONTSETTINGS_PRIMARY
+Fuente principal:
+MSG_FONTSETTINGS_FALLBACK1
+Fuente alternativa 1:
+MSG_FONTSETTINGS_FALLBACK2
+Fuente alternativa 2:
+MSG_FONTSETTINGS_FALLBACK3
+Fuente alternativa 3:
+MSG_FONTSETTINGS_EMOJIFONT
+Fuente de emojis:
+MSG_FONTSETTINGS_PRESETS_GROUP
+Preajustes
+MSG_FONTSETTINGS_PRESET_LOW
+Básico, 2 colores
+MSG_FONTSETTINGS_PRESET_HQ
+Alta calidad
+MSG_FONTSETTINGS_PRESET_MONO
+Alta calidad, ancho fijo
+;
+; ---- Emoji Box window ----
+MSG_EMOJIBOX_TITLE
+Caja de emojis
+MSG_EMOJIBOX_SET
+Serie:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Emojis populares
+MSG_EMOJISET_URBAN
+Emojis urbanos
+MSG_EMOJISET_NATURE
+Emojis de naturaleza
+MSG_EMOJISET_SYMBOLS
+Símbolos
+MSG_EMOJISET_SPORTS
+Deportes
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Cocina
+MSG_EMOJISET_CULTURE
+Cultura
+MSG_EMOJISET_YEAREVENTS
+Fiestas del año
+MSG_EMOJISET_BUSINESS
+Oficina
+MSG_EMOJISET_ANIMALS
+Animales
+MSG_EMOJISET_DIACRITICS
+Letras con diacríticos
+MSG_ANSI_GROUP
+Secuencias de escape ANSI
+MSG_ANSI_BOLD
+Negrita
+MSG_ANSI_ITALIC
+Cursiva
+MSG_ANSI_UNDERLINE
+Subrayado
+MSG_ANSI_INVERSE
+Inverso
+MSG_ANSI_BLUE
+Azul
+MSG_ANSI_RED
+Rojo
+MSG_ANSI_GREEN
+Verde
+MSG_ANSI_YELLOW
+Amarillo
+MSG_ANSI_WHITE
+Blanco
+MSG_ANSI_BLACK
+Negro
+MSG_ANSI_NORMAL
+Normal
+;
+; ---- "About EmojiGear" page, in UTF-8 in the catalog ----
+MSG_ABOUT_POEM
+  Por fin, en la antigua pantalla del Amiga,\n\
+  toda lengua florece como una vieja amiga.\n\
+  Un editor Unicode — por fin está aquí —\n\
+  donde cada emoji se queda junto a ti. 🌷\n
+MSG_ABOUT_SUBTITLE
+Editor de texto Unicode UTF-8 para AmigaOS 3
+MSG_ABOUT_CREDITS
+  Autor    : Krb\n\
+  Licencia : el paquete es GPL, la aplicación y las bibliotecas LGPL desde la v5.2\n\
+\n\
+  Creado sobre raíces abiertas, libre como la brisa de primavera:\n
+MSG_ABOUT_FONTS
+ Estas fuentes se instalan con la aplicación, puede instalar otras:\n
+MSG_ABOUT_TOOTGLYPHS
+caracteres que faltaban, elegidos y reunidos de:
+MSG_ABOUT_SOURCES
+El código fuente florece aquí:
+MSG_ABOUT_ISSUES
+Plante aquí sus errores y sus deseos:
+MSG_ABOUT_FOOTER
+Que sus palabras vuelen para siempre en la brisa del Amiga.
+;
+; ---- "About keymap" page, in UTF-8 in the catalog ----
+MSG_KEYMAP_HEADER
+Acerca del teclado
+MSG_KEYMAP_INTRO
+En AmigaOS 3 ninguna función oficial devuelve la codificación de texto\n\
+del mapa de teclado (keymap) actual, así que EmojiGear la deduce con\n\
+keymapcodes.library. Desde OS3.2 se puede deducir del nombre del keymap\n\
+(keymap.resource) para los keymaps rusos, griegos, turcos, polacos y\n\
+eslovenos de los discos de instalación; si no, del juego de caracteres\n\
+de la configuración local. En AROS la da la variable de entorno Charset\n\
+(ENV:Charset); keymapcodes.library también la lee en los demás sistemas\n\
+si existe. ENV:KeymapCodeSet fuerza la codificación en todos los\n\
+sistemas, por ejemplo:\n\
+    SetEnv SAVE KeymapCodeSet Amiga-1251\n\
+Si tiene una codificación y un keymap particulares, puede adaptar su\n\
+propia keymapcodes.library (fuentes en KeymapCodes/ de EmojiGear).\n
+MSG_KEYMAP_NOLIBRARY
+keymapcodes.library no está instalada: las teclas se leen como\n\
+   ISO-8859-1 (Latin-1). Instálela en LIBS: para otros keymaps.\n
+MSG_KEYMAP_OLDLIBRARY
+Esta keymapcodes.library es demasiado antigua para indicar cómo\n\
+   detecta la codificación. Instale la de esta versión de EmojiGear.\n
+MSG_KEYMAP_DETECTION
+Detección, en orden, gana la primera respuesta:
+MSG_KEYMAP_COL_STEP
+Paso
+MSG_KEYMAP_COL_VALUE
+Valor
+MSG_KEYMAP_COL_ENCODING
+Codificación
+MSG_KEYMAP_NOTREAD
+(no leído)
+MSG_KEYMAP_NOTSET
+(no definido)
+MSG_KEYMAP_NOTFOUND
+(no encontrado)
+MSG_KEYMAP_NOLOCALE
+(sin locale)
+MSG_KEYMAP_STEP_NAME
+Nombre del keymap
+MSG_KEYMAP_STEP_LOCALE
+CodeSet locale
+MSG_KEYMAP_STEP_DEFAULT
+Por defecto
+MSG_KEYMAP_CODESET0
+El CodeSet 0 de la locale significa no definido (antes de OS3.2, AROS).
+MSG_KEYMAP_CODESETUNKNOWN
+keymapcodes.library no admite el CodeSet %lu de la locale.
+MSG_KEYMAP_RESULT
+Resultado:
+MSG_KEYMAP_KEYMAP
+Keymap
+MSG_KEYMAP_DETECTEDBY
+Detectado por
+MSG_KEYMAP_BY_DEFAULT
+por defecto, nada encontrado
+MSG_KEYMAP_BY_NAME
+nombre del keymap
+MSG_KEYMAP_BY_LOCALE
+CodeSet de la locale
+MSG_KEYMAP_EDITORUSES
+Usado por el editor
+MSG_KEYMAP_CHANGED
+(detectado al iniciar: el keymap o la locale ha cambiado desde entonces)
+MSG_KEYMAP_LIBRARIES
+Bibliotecas:
+MSG_KEYMAP_NOTOPENED
+no abierta
+MSG_KEYMAP_UNSUPPORTED
+no admitido
+MSG_KEYMAP_CHARACTERS
+Caracteres de %s, bytes 0x80-0xFF (· = ninguno o de control):

@@ -39,6 +39,7 @@ CALL    MACRO
         XREF    _KMC_UnicodeToCode
         XREF    _KMC_CodeSetName
         XREF    _KMC_CodeSetFromName
+        XREF    _KMC_GetKeymapCodeSetInfo
 
         XREF    _CLibInit
         XREF    _CLibClose
@@ -92,6 +93,7 @@ LibFuncTable:
         DC.L    _KMC_UnicodeToCode
         DC.L    _KMC_CodeSetName
         DC.L    _KMC_CodeSetFromName
+        DC.L    _KMC_GetKeymapCodeSetInfo
         DC.L    -1
 
 ;---------------------------------------------------------------------------

@@ -591,6 +591,12 @@ ULONG UniTextEditor_OnNew(Class *cl, Object *o, struct opSet *msg)
     /* Apply remaining tags (UTED_PointSize, pens, text, etc.) */
     UniTextEditor_OnSet(cl, newObj, msg);
 
+    /* UKM_Internal is the default: keys are mapped here, so find the
+     * keymap charset. With the tag, OnSet already did it. */
+    if (inst->useInternalRawKey &&
+        !FindTagItem(UTED_KeyMessageMode, msg->ops_AttrList))
+        uted_detect_keymap_codeset(inst);
+
     return (ULONG)newObj;
 
 fail:
@@ -720,6 +726,7 @@ ULONG UniTextEditor_OnSet(Class *cl, Object *o, struct opSet *msg)
     ULONG           result = 0;
     BOOL            redraw = FALSE;
     BOOL            changepens = FALSE;
+    BOOL            detectCodeSet = FALSE;
     ULONG           scrollTopBefore  = inst->scrollTopLine;
     ULONG           scrollLeftBefore = inst->scrollLeftPx;
 
@@ -1089,6 +1096,7 @@ ULONG UniTextEditor_OnSet(Class *cl, Object *o, struct opSet *msg)
 
         case UTED_VanillaKeyAnsiCode:
             inst->vanillaAnsiCode = (ULONG)tag->ti_Data;
+            inst->vanillaAnsiCodeByApp = TRUE;
             result = 1;
             break;
 
@@ -1223,6 +1231,7 @@ ULONG UniTextEditor_OnSet(Class *cl, Object *o, struct opSet *msg)
         }
         case UTED_KeyMessageMode:
             inst->useInternalRawKey = (ULONG)tag->ti_Data;
+            if (inst->useInternalRawKey) detectCodeSet = TRUE;
             break;
         case UTED_InternalRawKey_SendBack:
             inst->rawKeySendBack = tag->ti_Data ? TRUE : FALSE;
@@ -1505,6 +1514,10 @@ ULONG UniTextEditor_OnSet(Class *cl, Object *o, struct opSet *msg)
 
     ReleaseSemaphore(&inst->textSem);
 
+    /* after the loop: UTED_VanillaKeyAnsiCode in the same call wins */
+    if (detectCodeSet)
+        uted_detect_keymap_codeset(inst);
+
     if(changepens)
     {
         uted_invalidate_all_line_caches(inst);
@@ -1619,6 +1632,8 @@ ULONG UniTextEditor_OnGet(Class *cl, Object *o, struct opGet *msg)
         ULONG           totalBytes = 0;
         char           *buf, *ptr;
 
+        /* the two walks must see the same lines, see UTED_GetSelectedText */
+        ObtainSemaphore(&inst->textSem);
         for (line = (UniTextEditorLine *)inst->lines.mlh_Head;
              line->node.mln_Succ;
              line = (UniTextEditorLine *)line->node.mln_Succ)
@@ -1628,7 +1643,11 @@ ULONG UniTextEditor_OnGet(Class *cl, Object *o, struct opGet *msg)
         }
 
         buf = (char *)AllocVec(totalBytes + 1, MEMF_ANY);
-        if (!buf) { *msg->opg_Storage = 0; return TRUE; }
+        if (!buf) {
+            ReleaseSemaphore(&inst->textSem);
+            *msg->opg_Storage = 0;
+            return TRUE;
+        }
 
         ptr = buf;
         for (line = (UniTextEditorLine *)inst->lines.mlh_Head;
@@ -1642,6 +1661,7 @@ ULONG UniTextEditor_OnGet(Class *cl, Object *o, struct opGet *msg)
             if (line->node.mln_Succ->mln_Succ) *ptr++ = '\n';
         }
         *ptr = '\0';
+        ReleaseSemaphore(&inst->textSem);
 
         *msg->opg_Storage = (ULONG)buf;
         return TRUE;
@@ -1730,7 +1750,10 @@ ULONG UniTextEditor_OnGet(Class *cl, Object *o, struct opGet *msg)
         case UTED_GetSelectedText:
         {
             STRPTR r = NULL;
+            /* the app task reads lines GM_HANDLEINPUT/render may change */
+            ObtainSemaphore(&inst->textSem);
             UniTextEditor_DoGetSelectedText(cl, o, &r);
+            ReleaseSemaphore(&inst->textSem);
             *msg->opg_Storage = (ULONG)r;
             return TRUE;
         }

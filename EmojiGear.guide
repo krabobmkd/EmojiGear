@@ -24,6 +24,7 @@ Unicode Text Editor for AmigaOS 3.9 and 3.2.x (68k)
   @{" Settings          " LINK SETTINGS}    Editor preferences
   @{" Font Settings     " LINK FONTSETTINGS}Choosing fonts
   @{" File Formats      " LINK FORMATS}     Encoding support explained
+  @{" Keymaps           " LINK KEYMAPENC}   Keyboard encodings of the keymaps
   @{" Pipe Input        " LINK PIPEINPUT}   Live Unix command output in EmojiGear
   @{" Workbench         " LINK WORKBENCH}   Running from Workbench / tooltypes
   @{" Requirements      " LINK REQUIRE}     What you need to run EmojiGear
@@ -41,10 +42,11 @@ Unicode Text Editor for AmigaOS 3.9 and 3.2.x (68k)
 
 EmojiGear is a Unicode-aware plain-text editor for AmigaOS 3.9 and 3.2.x
 (68k).
-It can open, edit, and save text files encoded as UTF-8, ISO Latin-1,
-(That is your legacy Amiga text format of all times.)
-or ISO Latin-2, and renders all characters -- including colour Emoji --
-using a built-in FreeType 2 engine.
+It can open, edit, and save text files encoded as UTF-8 or in 6 legacy
+8-bit encodings: ISO Latin-1 (that is your legacy Amiga text format of
+all times), ISO Latin-2, Greek, Turkish and two Cyrillic ones.  It
+renders all characters -- including colour Emoji -- using a built-in
+FreeType 2 engine.
 
 @{b}Note on compatibility:@{ub} EmojiGear requires AmigaOS 3.9 or 3.2.x.
 OS 3.2 is recommended. Shared components may work on older systems.
@@ -102,8 +104,16 @@ application can use independently:
     1.Shell> EmojiGear oldtext.txt Latin1
     1.Shell> EmojiGear oldtext.txt Latin2
 
-  The encoding keyword (Latin1 / Latin2, case-insensitive) applies to
-  all file arguments and may appear anywhere in the argument list.
+  The encoding keyword (case-insensitive) applies to all file arguments
+  and may appear anywhere in the argument list.  The keywords are:
+
+    Latin1     ISO-8859-1
+    Latin2     ISO-8859-2
+    Greek      ISO-8859-7
+    Turkish    ISO-8859-9
+    Amiga1251  Amiga-1251, Russian of AmigaOS 3.2
+    Win1251    windows-1251
+    UTF8       UTF-8, the default
 
 @{u}From Workbench:@{uu}
 
@@ -153,7 +163,8 @@ right: click any of them to insert it.  They stay there until you
 change the word, so you can insert several.  Escape, or a click in the
 text, leaves the field.
 
-Names exist in English, French, German, Italian, Polish and Spanish.
+Names exist in Danish, Dutch, English, French, German, Greek, Italian,
+Norwegian, Polish, Portuguese, Russian, Spanish, Swedish and Turkish.
 The first of your preferred languages (Locale preferences) is used,
 or else English.  If it isn't English, English names are found too:
 see "Also search English" in the Settings window.  The files are
@@ -218,18 +229,24 @@ document occupies a tab in the tab bar near the top of the window.
   @{b}Load UTF-8 Text...@{ub}               (Amiga-O)
     Opens a file requester and loads the chosen file as UTF-8.
 
-  @{b}Load ISO Latin-1 Text...@{ub}
-    As above, but decodes the file as ISO 8859-1 (Western European),
-    Which is the official text encoding on Amiga OS3.
+  @{b}Load Legacy@{ub}
+    Sub-menu to load a file in an 8-bit encoding.  Choose the encoding,
+    then the file:
 
-  @{b}Load ISO Latin-2 Text...@{ub}
-    As above, but decodes the file as ISO 8859-2 (Central European).
-    Which is the official text encoding on Amiga OS3, for these countries,
-    if configured like this.
-     
+      ISO-8859-1 Latin-1 (en,fr,de,es)
+      ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+      ISO-8859-7 Greek (el)
+      ISO-8859-9 Latin-5 Turkish (tr)
+      Amiga-1251 Cyrillic (ru)
+      Windows-1251 Cyrillic (ru,uk,be,bg)
+
+    ISO-8859-1 is the official text encoding on AmigaOS 3.  See
+    @{" File Formats " LINK FORMATS} for each encoding.
+
   @{b}Open Recent@{ub}
     Sub-menu listing the last 8 files opened.  Shows filename and
     encoding.  Only visible when at least one file has been opened.
+    A recent file is opened again with the same encoding.
 
   @{b}Close@{ub}                             (Amiga-Q)
     Closes the current tab (or quits if it is the only tab).
@@ -241,15 +258,20 @@ document occupies a tab in the tab bar near the top of the window.
     Saves as plain ASCII; all non-ASCII characters are replaced by
     \uXXXX or \UXXXXXXXX escape sequences.
 
-  @{b}Save As ISO Latin-1 Text...@{ub}
-    Saves with ISO 8859-1 encoding.  Characters that cannot be
-    represented are encoded with slach-x syntax.
-
-  @{b}Save As ISO Latin-2 Text...@{ub}
-    As above, for ISO 8859-2, You may need this for east european countries.
+  @{b}Save Legacy@{ub}
+    Sub-menu to save in one of the same 6 encodings as Load Legacy.
+    Characters that the encoding cannot represent are written with
+    slash-x syntax (\xNN for each UTF-8 byte), so nothing is lost.
+    Save (Amiga-S) then keeps that encoding for this tab.
 
   @{b}About EmojiGear...@{ub}
     Shows the About page in a dedicated tab.
+
+  @{b}About keymap...@{ub}
+    Shows in a dedicated tab how the text encoding of the keymap was
+    detected by keymapcodes.library (keymap name, locale, ENV:KeymapCodeSet,
+    ENV:Charset), the encoding used and its characters 0x80-0xFF.
+    See @{" Keymaps " LINK KEYMAPENC}.
 
   @{b}Quit@{ub}
     Exits EmojiGear.
@@ -262,22 +284,19 @@ document occupies a tab in the tab bar near the top of the window.
   @{b}Copy UTF-8@{ub}                        (Amiga-C)
     Copies the selection to the clipboard as UTF-8.
 
-  @{b}Copy As ISO Latin-1@{ub}
-    Copies, converting to Latin-1 when characters allow, else slach-x syntax.
-    Latin-1 is the Amiga default text format, so use this if you may paste 
-    in other Amiga text editor.
-
-  @{b}Copy As ISO Latin-2@{ub}
-    Copies, converting to Latin-2 (east europe).
+  @{b}Copy Legacy@{ub}
+    Sub-menu to copy the selection converted to one of the 6 legacy
+    encodings of Load Legacy.  Characters the encoding cannot represent
+    are written with slash-x syntax.  ISO-8859-1 Latin-1 is the Amiga
+    default text format, so use it if you paste in another Amiga text
+    editor.
 
   @{b}Paste UTF-8@{ub}                       (Amiga-V)
     Pastes UTF-8 text from the clipboard.
 
-  @{b}Paste from ISO Latin-1@{ub}
-    Pastes and converts from Latin-1.
-
-  @{b}Paste from ISO Latin-2@{ub}
-    Pastes and converts from Latin-2.
+  @{b}Paste Legacy@{ub}
+    Sub-menu to paste clipboard text written by an application in one
+    of the 6 legacy encodings, converted to Unicode.
 
   @{b}Undo@{ub}                              (Amiga-Z)
     Undoes the last edit operation.
@@ -588,19 +607,36 @@ EmojiGear works internally in UTF-8 and converts on load and save.
   UTF-16 files (BE or LE, detected by BOM) are converted to UTF-8
   automatically on load.
 
-@{u}ISO Latin-1  (ISO 8859-1)@{uu}
+@{u}Legacy 8-bit encodings@{uu}
 
-  Western European: French, German, Spanish, Italian, English, etc.
-  Byte values 0xA0-0xFF map directly to U+00A0-U+00FF.
-  Use @{b}Load ISO Latin-1@{ub} or pass @{b}Latin1@{ub} on the Shell command line.
-  This is the Amiga OS3 encoding since the age of times, most OSes in
-  the 90's would also use that.
+  Use the @{b}Load Legacy@{ub} and @{b}Save Legacy@{ub} sub-menus, or pass the
+  keyword on the Shell command line (see @{" Getting Started " LINK GETSTART}).
 
-@{u}ISO Latin-2  (ISO 8859-2)@{uu}
+  ISO-8859-1 (Latin-1), keyword Latin1
+    Western European: English, French, German, Spanish, Italian, etc.
+    Byte values 0xA0-0xFF map directly to U+00A0-U+00FF.
+    This is the Amiga OS3 encoding since the age of times, most OSes in
+    the 90's would also use that.
 
-  Central/Eastern European: Czech, Polish, Slovak, Slovenian,
-  Croatian, etc.
-  Use @{b}Load ISO Latin-2@{ub} or pass @{b}Latin2@{ub} on the Shell command line.
+  ISO-8859-2 (Latin-2), keyword Latin2
+    Central/Eastern European: Polish, Czech, Hungarian, Slovenian,
+    Slovak, Croatian, etc.
+
+  ISO-8859-7, keyword Greek
+    Greek.
+
+  ISO-8859-9 (Latin-5), keyword Turkish
+    Turkish: Latin-1 with the Turkish letters instead of the Icelandic
+    ones.
+
+  Amiga-1251, keyword Amiga1251
+    Russian, as used by the AmigaOS 3.2 Locale-RU disk (fonts, keymaps,
+    catalogs).  Not the same as windows-1251, see
+    @{" Keymaps " LINK KEYMAPENC}.
+
+  windows-1251, keyword Win1251
+    Cyrillic: Russian, Ukrainian, Belarusian, Bulgarian, Serbian, as on
+    Windows and most Cyrillic texts from the Internet.
 
 @{u}Auto-detection@{uu}
 
@@ -608,12 +644,101 @@ EmojiGear works internally in UTF-8 and converts on load and save.
   If the file is not valid UTF-8 it is silently re-interpreted as
   Latin-1 so no data is lost.
 
+@{u}Keyboard@{uu}
+
+  What you type is converted from the encoding of your keymap, see
+  @{" Keymaps " LINK KEYMAPENC}.
+
 @{u}Save as Escaped ASCII@{uu}
 
   Saves as 7-bit ASCII.  Every non-ASCII character is written as a
   \uXXXX (BMP) or \UXXXXXXXX (supplementary plane) escape.  This
   produces files that any ASCII-only editor can read while preserving
   all Unicode information.
+
+@{" Back to Contents " LINK MAIN}
+@ENDNODE
+
+
+@NODE KEYMAPENC "Keymaps and Keyboard Encoding"
+@TOC MAIN
+
+@{b}Keymaps and Keyboard Encoding@{ub}
+
+The Amiga keyboard gives one byte per character, in the 8-bit encoding
+of the keymap selected in Input preferences.  EmojiGear works in
+Unicode, so it must know that encoding to insert the right character:
+the same byte 0xC9 is "E acute" with a French keymap, "Iota" with the
+Greek one and "Short I" with a Russian one.
+
+On AmigaOS 3 no official function returns the encoding of the current
+keymap, so EmojiGear uses the optional @{b}keymapcodes.library@{ub} to guess
+it.  Without that library, the keyboard is read as ISO-8859-1.
+
+Use @{b}Project > About keymap...@{ub} to see what was detected on your system.
+
+------------------------------------------------------------------------------
+
+@{u}How the encoding is detected@{uu}
+
+  In this order, the first answer wins:
+
+  1. The environment variable KeymapCodeSet, to force an encoding,
+     on every system.  It takes a name or an IANA number:
+
+       1.Shell> SetEnv SAVE KeymapCodeSet Amiga-1251
+
+  2. The name of the keymap.  All the keymaps of the AmigaOS 3.2
+     install disks are known, see the table below.
+
+  3. The charset of the locale (loc_CodeSet), set by AmigaOS 3.2 from
+     the language of Locale preferences.
+
+  4. The environment variable Charset, used on AROS.  keymapcodes.library
+     also reads it on the other systems when present.
+
+  5. ISO-8859-1.
+
+  The encoding is read when EmojiGear starts.  Restart it after
+  changing the keymap.
+
+------------------------------------------------------------------------------
+
+@{u}Encodings of the AmigaOS 3.2 keymaps@{uu}
+
+  The keymaps of the AmigaOS 3.2 install disks (Devs:Keymaps and
+  Storage/Keymaps) use 6 different 1-byte encodings:
+
+  #  Encoding       Keymaps
+  -  -------------  ----------------------------------------------------
+  1  ISO-8859-1     17 keymaps: br, br2, br3-ABNT2, cat, cdn, ch1, ch2,
+     (Latin-1)      d, dk, e, f, gb, i, la, n, po, s, usa2
+  2  ISO-8859-2     polska, si
+     (Latin-2)
+  3  ISO-8859-7     greek
+     (Greek)
+  4  ISO-8859-9     tr, turkce
+     (Turkish)
+  5  Amiga-1251     the 10 keymaps of the Locale-RU disk: drus, gbrus,
+     (Russian)      rusd, rusgb, rusuae, rusus, ruswin, uaerus, usrus,
+                    winrus
+  6  windows-1251   1251_GB_RUS, 1251_GB1_RUS, 1251Q_US_RUS
+
+  There are two different Russian encodings.  Amiga-1251 and
+  windows-1251 have the same Cyrillic letters at 0xC0-0xFF, but
+  windows-1251 also has other Cyrillic letters (Ukrainian, Belarusian,
+  Serbian) at 0x80-0xBF, where Amiga-1251 stays Latin-1 except for
+  the euro sign, "Yo", "yo" and the numero sign.
+
+  The Polish letters of the polska keymap are on Alt and Shift+Alt.
+
+  keymapcodes.library also knows ISO-8859-5, ISO-8859-13, ISO-8859-15,
+  ISO-8859-16, KOI8-R, windows-1250 and windows-1252, for the locale,
+  the KeymapCodeSet variable or other keymaps.
+
+  If you use another keymap with a specific encoding, you may patch
+  your own keymapcodes.library: its sources are in the KeymapCodes
+  directory of the EmojiGear sources.
 
 @{" Back to Contents " LINK MAIN}
 @ENDNODE
@@ -791,6 +916,9 @@ Settings and Font Settings windows rather than editing them by hand.
                    gadgets/unitexteditor.gadget
                    gadgets/unibutton.gadget
                    gadgets/kclicktab.gadget
+                   keymapcodes.library
+                     (optional, for keymaps that are not Latin-1,
+                     see @{" Keymaps " LINK KEYMAPENC})
 
                  Part of AmigaOS 3.9 and 3.2:
 
@@ -856,8 +984,8 @@ targeting those older systems.
 
 @{u}MUImojiGear on OS 3.9@{uu}
 
-OS 3.9 users may also try @{b}MUImojiGear@{ub}, the MUI-based variant included in
-this package.  MUI manages its own rendering pipeline and avoids the
+OS 3.9 users may also try @{b}MUImojiGear@{ub}, the MUI-based variant of the
+previous packages: it is no longer included in this one.  MUI manages its own rendering pipeline and avoids the
 layers.library issue.  However, because it still pulls in
 @{b}utf8rastport.library@{ub} and performs intensive Unicode rendering, it may
 eventually cause system instability on OS 3.9 under heavy use.
@@ -882,8 +1010,8 @@ Information and purchase: @{b}http://www.hyperion-entertainment.com@{ub}
 
 @{b}MUImojiGear -- The MUI Alternative@{ub}
 
-MUImojiGear is a MUI-based variant of EmojiGear included in this
-package.  It was created to reach closer to OS 3.9 compatibility:
+MUImojiGear is a MUI-based variant of EmojiGear.  It is no longer
+included in this package: version 6.1 was the last one with it.  It was created to reach closer to OS 3.9 compatibility:
 MUI manages its own window and gadget rendering, working around the
 incomplete or buggy BOOPSI classes found on AmigaOS 3.0, 3.1, 3.5
 and 3.9.  EmojiGear itself also runs on OS 3.9 since version 7.1.
@@ -987,6 +1115,8 @@ Built upon open roots, free as the spring breeze:
   @{b}UniButton@{ub}      (BOOPSI gadget, krb, License LGPL)
 
   @{b}KClickTab@{ub}      (BOOPSI gadget, krb, License LGPL)
+
+  @{b}keymapcodes.library@{ub}  (krb, License LGPL)
 
 @{u}Fonts@{uu}
 

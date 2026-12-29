@@ -29,26 +29,47 @@ struct EgAction {
 enum {
     ACTION_FILE_NEW = 0,
     ACTION_FILE_LOAD_UTF8,
+    /* Load Legacy submenu, same order as EG_ENC_LATIN1.. */
     ACTION_FILE_LOAD_LATIN1,
     ACTION_FILE_LOAD_LATIN2,
+    ACTION_FILE_LOAD_GREEK,
+    ACTION_FILE_LOAD_TURKISH,
+    ACTION_FILE_LOAD_AMIGA1251,
+    ACTION_FILE_LOAD_WIN1251,
     ACTION_FILE_CLOSE,
 
     ACTION_FILE_SAVE,
     ACTION_FILE_SAVE_ALL,
     ACTION_FILE_SAVE_UTF8,
     ACTION_FILE_SAVE_ESCAPED,
+    /* Save Legacy submenu, same order as EG_ENC_LATIN1.. */
     ACTION_FILE_SAVE_LATIN1,
     ACTION_FILE_SAVE_LATIN2,
+    ACTION_FILE_SAVE_GREEK,
+    ACTION_FILE_SAVE_TURKISH,
+    ACTION_FILE_SAVE_AMIGA1251,
+    ACTION_FILE_SAVE_WIN1251,
     ACTION_FILE_ABOUT,
+    ACTION_FILE_ABOUT_KEYMAP,
     ACTION_FILE_QUIT,
 
     ACTION_EDIT_CUT,
     ACTION_EDIT_COPY,
+    /* Copy Legacy submenu, same order as EG_ENC_LATIN1.. */
     ACTION_EDIT_COPY_LATIN1,
     ACTION_EDIT_COPY_LATIN2,
+    ACTION_EDIT_COPY_GREEK,
+    ACTION_EDIT_COPY_TURKISH,
+    ACTION_EDIT_COPY_AMIGA1251,
+    ACTION_EDIT_COPY_WIN1251,
     ACTION_EDIT_PASTE,
+    /* Paste Legacy submenu, same order as EG_ENC_LATIN1.. */
     ACTION_EDIT_PASTE_LATIN1,
     ACTION_EDIT_PASTE_LATIN2,
+    ACTION_EDIT_PASTE_GREEK,
+    ACTION_EDIT_PASTE_TURKISH,
+    ACTION_EDIT_PASTE_AMIGA1251,
+    ACTION_EDIT_PASTE_WIN1251,
     ACTION_EDIT_UNDO,
     ACTION_EDIT_REDO,
 
@@ -113,6 +134,10 @@ BOOL Action_FileNew(struct App *ctx);
 BOOL Action_FileLoadUTF8(struct App *ctx);
 BOOL Action_FileLoadLatin1(struct App *ctx);
 BOOL Action_FileLoadLatin2(struct App *ctx);
+BOOL Action_FileLoadGreek(struct App *ctx);
+BOOL Action_FileLoadTurkish(struct App *ctx);
+BOOL Action_FileLoadAmiga1251(struct App *ctx);
+BOOL Action_FileLoadWin1251(struct App *ctx);
 BOOL Action_FileClose(struct App *ctx);
 
 BOOL Action_FileSave(struct App *ctx);
@@ -121,7 +146,12 @@ BOOL Action_FileSaveUTF8(struct App *ctx);
 BOOL Action_FileSaveEscaped(struct App *ctx);
 BOOL Action_FileSaveLatin1(struct App *ctx);
 BOOL Action_FileSaveLatin2(struct App *ctx);
+BOOL Action_FileSaveGreek(struct App *ctx);
+BOOL Action_FileSaveTurkish(struct App *ctx);
+BOOL Action_FileSaveAmiga1251(struct App *ctx);
+BOOL Action_FileSaveWin1251(struct App *ctx);
 BOOL Action_FileAbout(struct App *ctx);
+BOOL Action_FileAboutKeymap(struct App *ctx);
 BOOL Action_FileQuit(struct App *ctx);
 
 /* If any tab attached to a real file is modified, asks (once, for all of
@@ -137,9 +167,17 @@ BOOL Action_EditCut(struct App *ctx);
 BOOL Action_EditCopy(struct App *ctx);
 BOOL Action_EditCopyLatin1(struct App *ctx);
 BOOL Action_EditCopyLatin2(struct App *ctx);
+BOOL Action_EditCopyGreek(struct App *ctx);
+BOOL Action_EditCopyTurkish(struct App *ctx);
+BOOL Action_EditCopyAmiga1251(struct App *ctx);
+BOOL Action_EditCopyWin1251(struct App *ctx);
 BOOL Action_EditPaste(struct App *ctx);
 BOOL Action_EditPasteLatin1(struct App *ctx);
 BOOL Action_EditPasteLatin2(struct App *ctx);
+BOOL Action_EditPasteGreek(struct App *ctx);
+BOOL Action_EditPasteTurkish(struct App *ctx);
+BOOL Action_EditPasteAmiga1251(struct App *ctx);
+BOOL Action_EditPasteWin1251(struct App *ctx);
 BOOL Action_EditUndo(struct App *ctx);
 BOOL Action_EditRedo(struct App *ctx);
 BOOL Action_EditOpenEmojiBox(struct App *ctx);

@@ -40,4 +40,8 @@ typedef ULONG _sfdc_vararg;
       LP1(0x36, ULONG, KMC_CodeSetFromName , CONST_STRPTR, ___name, a0,\
       , KEYMAPCODES_BASE_NAME)
 
+#define KMC_GetKeymapCodeSetInfo(___keyMap, ___info) \
+      LP2(0x3c, ULONG, KMC_GetKeymapCodeSetInfo , CONST struct KeyMap *, ___keyMap, a0, struct KmcDetectInfo *, ___info, a1,\
+      , KEYMAPCODES_BASE_NAME)
+
 #endif /* !_INLINE_KEYMAPCODES_H */

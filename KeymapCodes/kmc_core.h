@@ -7,7 +7,7 @@
 #ifndef KMC_CORE_H
 #define KMC_CORE_H
 
-#ifdef __amigaos__
+#if defined(__amigaos__) || defined(__amigaos4__) || defined(__AROS__) || defined(__MORPHOS__)
 #include <exec/types.h>
 #else
 typedef unsigned char  UBYTE;
@@ -50,8 +50,9 @@ const char *kmc_codeset_name(ULONG mib);
  * Returns 0 if unknown or not supported. */
 ULONG kmc_codeset_from_name(const char *name);
 
-/* MIB guessed from a keymap name ("RUSWIN", "usrus", ...), 0 if the name
- * says nothing. Only names checked on a real system are known. */
+/* MIB guessed from a keymap name ("RUSWIN", "usrus", "1251_GB_RUS",
+ * Turkish "Turkce", "slo-d"...), 0 if the name says nothing. Only keymaps
+ * whose bytes were checked (tools/dumpkeymap.py) are known. */
 ULONG kmc_codeset_from_keymap_name(const char *name);
 
 #endif /* KMC_CORE_H */

@@ -11,6 +11,7 @@
 #define SCORE_SHIFT    11
 #define EMOJI_MASK     0x07FF
 #define FILE_VERSION   2
+#define ALPHABET_POS   47   /* of the byte in the header */
 /* Added when the typed letters are a complete word, not just its start */
 #define EXACT_BONUS    16
 
@@ -21,7 +22,11 @@ struct EmojiNames {
     const u8     *root;
     const u8     *emojis;
     unsigned int  emojiCount;
+    int           alphabet;     /* of its words: ALPHABET_xxx */
 };
+
+/* values in the file */
+enum { ALPHABET_LATIN = 0, ALPHABET_GREEK, ALPHABET_CYRILLIC };
 
 typedef struct {
     unsigned long offset;
@@ -70,6 +75,7 @@ EmojiNames *EmojiNames_Load(const char *fileName)
         en->root       = data + RD32(data + 16);
         en->emojiCount = RD16(data + 28);
         en->emojis     = data + RD32(data + 32);
+        en->alphabet   = data[ALPHABET_POS];
     }
     fclose(f);
     if (!en) free(data);
@@ -83,8 +89,29 @@ void EmojiNames_Free(EmojiNames *en)
     free(en);
 }
 
-/* UTF-8 to a-z letters. Returns the length, 0 if this can't be a word. */
-static int foldWord(const char *utf8, int nbBytes, char *out)
+/* The one or two a-z letters of a character, NULL if it isn't a letter */
+static const char *foldLetter(unsigned int c, int *alphabet)
+{
+    const char *f;
+
+    if (c >= 0xC0 && c < 0x180) {
+        *alphabet = ALPHABET_LATIN;
+        f = foldLatin[c - 0xC0];
+    } else if (c >= 0x380 && c < 0x3D0) {
+        *alphabet = ALPHABET_GREEK;
+        f = foldGreek[c - 0x380];
+    } else if (c >= 0x400 && c < 0x460) {
+        *alphabet = ALPHABET_CYRILLIC;
+        f = foldCyrillic[c - 0x400];
+    } else {
+        return NULL;
+    }
+    return f[0] ? f : NULL;
+}
+
+/* UTF-8 to a-z letters, as the words are in the index. Returns the length, 0
+ * if this can't be a word of that alphabet. */
+static int foldWord(const char *utf8, int nbBytes, char *out, int alphabet)
 {
     const u8 *p = (const u8 *)utf8, *end = p + nbBytes;
     int       n = 0;
@@ -92,17 +119,17 @@ static int foldWord(const char *utf8, int nbBytes, char *out)
     while (p < end) {
         unsigned int c = *p++;
         char         a, b = 0;
+        int          from = ALPHABET_LATIN;
 
         if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
         if (c >= 'a' && c <= 'z') {
             a = (char)c;
-        } else if (c >= 0xC3 && c <= 0xC5 && p < end && (*p & 0xC0) == 0x80) {
-            const char *f;
-            c = ((c & 0x1F) << 6) | (*p++ & 0x3F);      /* U+00C0..U+017F */
-            f = foldLatin[c - 0xC0];
+        } else if (((c >= 0xC3 && c <= 0xC5) || (c >= 0xCE && c <= 0xD1)) &&
+                   p < end && (*p & 0xC0) == 0x80) {
+            const char *f = foldLetter(((c & 0x1F) << 6) | (*p++ & 0x3F), &from);
+            if (!f) return 0;
             a = f[0];
             b = f[1];
-            if (!a) return 0;
         } else if ((c == 0xCC || c == 0xCD) && p < end &&
                    (*p & 0xC0) == 0x80 && n > 0 &&
                    (c == 0xCC || *p < 0xB0)) {
@@ -111,7 +138,7 @@ static int foldWord(const char *utf8, int nbBytes, char *out)
         } else {
             return 0;
         }
-        if (n + (b != 0) >= MAX_WORD) return 0;
+        if (from != alphabet || n + (b != 0) >= MAX_WORD) return 0;
         out[n++] = a;
         if (b) out[n++] = b;
     }
@@ -198,7 +225,7 @@ int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
     int          len, found = 0, i;
 
     if (!en || !utf8 || maxMatches <= 0) return 0;
-    len = foldWord(utf8, nbBytes, w);
+    len = foldWord(utf8, nbBytes, w, en->alphabet);
     if (len == 0) return 0;
 
     for (rec = findWords(en, w, len, &count); count > 0;

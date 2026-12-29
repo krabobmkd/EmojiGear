@@ -1293,52 +1293,66 @@ void UniTextEditor_DoScrollTo(Class *cl, Object *o, ULONG lineIdx, BOOL center)
 ULONG UniTextEditor_DoGetSelectedText(Class *cl, Object *o, STRPTR *result)
 {
     UniTextEditorData       *inst = UTED_DATA(cl, o);
-    const UniTextEditorPos  *startPos, *endPos;
+    UniTextEditorPos         startPos, endPos;
     UniTextEditorLine       *line;
     ULONG                 totalBytes = 0;
     ULONG                 lineIdx;
-    char                 *buf, *ptr;
+    char                 *buf, *ptr, *bufEnd;
     (void)cl;
 
     if (!result) return 0;
     *result = NULL;
     if (!inst->hasSelection) return 0;
 
-    startPos = (uted_pos_cmp(&inst->selAnchor, &inst->selFloat) <= 0)
-               ? &inst->selAnchor : &inst->selFloat;
-    endPos   = (startPos == &inst->selAnchor) ? &inst->selFloat : &inst->selAnchor;
+    /* Copies, not pointers into inst: GM_HANDLEINPUT (input.device task)
+     * moves selFloat while the mouse drags, and a selection that grows
+     * between the measure and the copy below would overflow buf. */
+    if (uted_pos_cmp(&inst->selAnchor, &inst->selFloat) <= 0) {
+        startPos = inst->selAnchor; endPos = inst->selFloat;
+    } else {
+        startPos = inst->selFloat;  endPos = inst->selAnchor;
+    }
 
     /* Measure total bytes */
-    for (lineIdx = startPos->line; lineIdx <= endPos->line; lineIdx++) {
+    for (lineIdx = startPos.line; lineIdx <= endPos.line; lineIdx++) {
         line = uted_get_line(inst, lineIdx);
         if (!line) break;
-        ULONG from = (lineIdx == startPos->line) ? startPos->col : 0;
-        ULONG to   = (lineIdx == endPos->line)   ? endPos->col   : line->charCount;
+        ULONG from = (lineIdx == startPos.line) ? startPos.col : 0;
+        ULONG to   = (lineIdx == endPos.line)   ? endPos.col   : line->charCount;
         ULONG b1   = uted_char_to_byte(line->utf8, line->byteUsed, from);
         ULONG b2   = uted_char_to_byte(line->utf8, line->byteUsed, to);
+        if (b2 > line->byteUsed) b2 = line->byteUsed;
+        if (b1 > b2) b1 = b2;
         totalBytes += b2 - b1;
-        if (lineIdx < endPos->line) totalBytes++; /* '\n' */
+        if (lineIdx < endPos.line) totalBytes++; /* '\n' */
     }
 
     buf = (char *)AllocVec(totalBytes + 1, MEMF_ANY);
     if (!buf) return 0;
 
-    ptr = buf;
-    for (lineIdx = startPos->line; lineIdx <= endPos->line; lineIdx++) {
+    /* Same walk, never writing past what was measured */
+    ptr    = buf;
+    bufEnd = buf + totalBytes;
+    for (lineIdx = startPos.line; lineIdx <= endPos.line && ptr < bufEnd; lineIdx++) {
         line = uted_get_line(inst, lineIdx);
         if (!line) break;
-        ULONG from = (lineIdx == startPos->line) ? startPos->col : 0;
-        ULONG to   = (lineIdx == endPos->line)   ? endPos->col   : line->charCount;
+        ULONG from = (lineIdx == startPos.line) ? startPos.col : 0;
+        ULONG to   = (lineIdx == endPos.line)   ? endPos.col   : line->charCount;
         ULONG b1   = uted_char_to_byte(line->utf8, line->byteUsed, from);
         ULONG b2   = uted_char_to_byte(line->utf8, line->byteUsed, to);
-        CopyMem(line->utf8 + b1, ptr, b2 - b1);
-        ptr += b2 - b1;
-        if (lineIdx < endPos->line) *ptr++ = '\n';
+        ULONG n;
+        if (b2 > line->byteUsed) b2 = line->byteUsed;
+        if (b1 > b2) b1 = b2;
+        n = b2 - b1;
+        if (n > (ULONG)(bufEnd - ptr)) n = (ULONG)(bufEnd - ptr);
+        CopyMem(line->utf8 + b1, ptr, n);
+        ptr += n;
+        if (lineIdx < endPos.line && ptr < bufEnd) *ptr++ = '\n';
     }
     *ptr = '\0';
 
     *result = buf;
-    return totalBytes;
+    return (ULONG)(ptr - buf);
 }
 
 /* -------------------------------------------------------------------------

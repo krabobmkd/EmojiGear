@@ -57,5 +57,11 @@
 #ifdef __CLIB_PRAGMA_AMICALL
  #pragma amicall(KeymapCodesBase, 0x36, KMC_CodeSetFromName(a0))
 #endif /* __CLIB_PRAGMA_AMICALL */
+#ifdef __CLIB_PRAGMA_LIBCALL
+ #pragma libcall KeymapCodesBase KMC_GetKeymapCodeSetInfo 3c 9802
+#endif /* __CLIB_PRAGMA_LIBCALL */
+#ifdef __CLIB_PRAGMA_AMICALL
+ #pragma amicall(KeymapCodesBase, 0x3c, KMC_GetKeymapCodeSetInfo(a0,a1))
+#endif /* __CLIB_PRAGMA_AMICALL */
 
 #endif /* PRAGMAS_KEYMAPCODES_PRAGMAS_H */

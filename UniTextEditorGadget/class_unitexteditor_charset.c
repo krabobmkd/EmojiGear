@@ -8,6 +8,7 @@
  * a table lookup, it is safe there.
  */
 #include <exec/types.h>
+#include <exec/tasks.h>
 #include <proto/exec.h>
 #include <proto/keymapcodes.h>
 
@@ -40,7 +41,9 @@ ULONG uted_byte_to_unicode(ULONG ansiCode, UBYTE b)
     else if (ansiCode == UTED_VANILLAKEY_LATIN1) mib = 4;
     else                                         mib = ansiCode;
 
-    if (KeymapCodesBase)
+    if (mib == 4)
+        cp = b; /* Latin-1: no table needed */
+    else if (KeymapCodesBase)
         cp = KMC_CodeToUnicode(mib, b);
     else if (mib == 5 && b >= 0xA0)
         cp = latin2_uni[b - 0xA0];
@@ -50,6 +53,23 @@ ULONG uted_byte_to_unicode(ULONG ansiCode, UBYTE b)
     /* C1 controls: never inserted */
     if (cp >= 0x80 && cp < 0xA0) return 0;
     return cp;
+}
+
+void uted_detect_keymap_codeset(UniTextEditorData *inst)
+{
+    struct Task *me;
+
+    if (inst->vanillaAnsiCodeByApp) return;
+    /* without the library: keep Latin-1 */
+    if (!KeymapCodesBase) return;
+    /* KMC_GetKeymapCodeSet() wants a Process: OM_UPDATE may come
+     * from input.device, then keep the current value. */
+    me = FindTask(NULL);
+    if (me->tc_Node.ln_Type != NT_PROCESS) return;
+
+    inst->vanillaAnsiCode = KMC_GetKeymapCodeSet(NULL);
+    if (inst->vanillaAnsiCode == 0)
+        inst->vanillaAnsiCode = UTED_VANILLAKEY_LATIN1;
 }
 
 ULONG uted_unicode_to_utf8(ULONG cp, char *out)

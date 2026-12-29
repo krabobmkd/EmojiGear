@@ -3,214 +3,10 @@ Author:       krabobmkd
 Uploader:     victorien.ferry@free.fr
 Type:         text/edit
 Version:      7.1
-Architecture: m68k-amigaos >= 3.0
-Requires:     68020, OS 3.9 or better OS 3.2.x, 8 MB Fast RAM
+Architecture: m68k-amigaos >= 3.9
+Requires:     68020, OS 3.9 or better, OS 3.2.x, 8 MB Fast RAM
 Replaces:     text/edit/EmojiGear*
 
-
-------------------------- Version 7.1
-
- EmojiGear now runs on AmigaOS 3.9, and still on OS 3.2.x.
- (until now only MUImojiGear did)
-
-  - New kclicktab.gadget, installed with the others: a tab bar that works on
-     OS3.9 and OS3.2, with the same tags as clicktab.gadget. When there is not
-     enough room for all the tabs, the other ones are in a chooser.
-     Developers: it is in the SDK, with an autodoc and an example.
-
-  - Font settings: "Emoji quality" now has 3 values: "Low", "Better scaling",
-     and "Better & Full blend", which blends emoji edges exactly with the
-     background on 16/24/32 bit screens.
-
-  - Emoji Box: the "Unicode Hex" field is now a standard string gadget, that
-     only accepts hexadecimal digits: type 1F99C, not U+1F99C.
-
-  - The icon used when iconifying was freed twice when quitting. Corrected.
-
-  On OS3.9:
-  - The Settings window only has palettes to choose colours, because
-     getcolor.gadget doesn't exist there.
-  - The layers.library bug of OS3.9 is still there, so save your work often.
-     OS3.2 is still the recommended version.
-
-  As always: before using the installer, quit EmojiGear and other Apps that
-  use its libs, and do "avail flush", or install after a reboot.
-
-------------------------- Version 6.1
-
- This package install text editor EmojiGear, but also the BOOPSI gadget 
-  unitexeditor.gadget that does most of the editor, unibutton.gadget,
-  and utf8rastport.library,the dynamic shared library that handles 
-  unicode/UTF8 text drawing and font management.
-  
- This release is primarily made to dispatch version 6.1 of utf8rastport.library
- which was heavily rewritten so:
- 
-  - if a single ttf is opened by many apps or many "Draw Context" inside an app,
-    the ttf file management is shared, which speed up things and consume less memory.
-
-  - in 8bit color index modes, color remap tables are shared by screen, and
-   updated only if needed, which optimizes the heavy cpu time 
-   previously taken for this by each context. 
-   
-   Also: Before using the installer, quit EmojiGear and other Apps that uses its libs,
-   and do "avail flush", or install after a reboot so fonts can actually be updated.
-   
-   This version of the package will be needed by Mastodon client FriendSh3ep 1.1.337
-   More about FriendSh3ep, the best Mastodon client around - all platforms - here:
-   https://www.youtube.com/watch?v=J_v4kxDJINw
-   
-------------------------- Version 5.4
-
- Changes From Version 5.3 / 5.2:
- 
-  Quite a bunch of corrections, if you're into savage Unicode use.
-  New features:
-  
-  - EmojiBox accept typing a hex value to find specific glyph or emoji or anywhat unicode-wise,
-     and type it. That's close to the "alt key+number" windows/linux thing.
-  - Package is bigger because We install an Asian font, and a "missing character" font,
-    that should do the job for most "missing glyph rectangles" you may have seen
-     (in the symbol panel,...). "Mathematical unicode block" and things like "Dingbats"
-     are managed: These are often used in Internet Message software like mastodon. 
-     "High quality" and "MonoSpace" presets has been modified to include these.
-      We will not install gigas of ttf for each alphabet of the planet like linux,
-      you are encouraged to install that yourself according to your needs and finetune
-      the font configuration.
-  - EmojiBox Diacritics panel have "bullet point".
-  - Replaced that ugly icon by a more serious but cool one. The quest for a
-      better icon is still open so do a better one and send it to me.  
-  
-  Bug correction:
-  - That nasty page/up/down on the numpad 9&3 key is gone.
-  - utf8rastport.library doesnt try to draw "unicode values that are not characters" anymore. 
-     So: less "missing glyph rectangles" also for this.
-  - UniTextEditor.gadget corrected bug for word-wrap mode: 
-     text selection behaviour and cursor up/down moves now does the job in word-wrap.
-  -  Also some refresh message issue corrected, again. Was affecting FriendSh3ep Mastodon client.
-  
-  This release brings more visible corrections for apps that also uses unitexteditor.gadget:
-  If you have internet and a 68060 or faster check Mastodon client FriendSh3ep
-  
-------------------------- Version 5.2
-
- 3 modifications, but important:
- 
-  - lib FreeType2 linked in utf8rastport.library is now
-     used under the FTL license terms. read FTL.txt for terms.
-   incidently now EmojiGear, unitexteditor.gadget and unibutton.gadget
-   are distributed under LGPLv2 license, which allows integrating
-   them in opensource or closed source , commercial or non commercial
-   projects. Yet you must still tell you use them in some readme.
-
-  - behaviour bug with tabs in unitexteditor corrected:
-    now tabs aligns vertically texts on column instead of jumping
-    max tab size. Of course.
-    
-  - There was a ugly layouting bug that was appearing on some window
-   resize: that used to make that glitch when resizing search window. 
-   Corrected for ever. Needed by forthcoming Mastodon client "FriendSh3ep".
-     
-
-------------------------- Version 5.1
-
- Brings improvements in the field of user experience and comfort.
-
-  - If you open or save a file, and that file is then modified by another process,
-    EmojiGear will ask whether to reload it. Open two instances of EmojiGear on
-    the same file: if the first modifies the file, the second will be updated.
-  - Added a "Save" action with no requester if the text is already attached to a disk file.
-     Also "Save All", which saves all modified files. It keeps each file's encoding.
-  - An asterisk '*' appears on file names in the tab bar when the text has been modified.
-  - Workbench text file icons can be drag-and-dropped onto the main window;
-    multiple text files can be loaded in a single drag-and-drop. Isn't it great?
-  - If a modified file is closed, EmojiGear asks whether to save it first.
-  - You can choose background color and text color with both the palette and the
-    almighty "GetColor" gadget.
-  - EmojiBox now has a "Diacritics" section for European-specific characters,
-    including the French "median point" for inclusive writing.
-
-  Then, some corrections:
-
-  - Behaviour bug fixed: block indent used to create an undo/redo action per line.
-     Now, as expected, there is a single undo/redo action per block indent/unindent.
-
-     And perhaps the most important thing in this release:
-
-  - On native AGA screens, the active part of the editor, UniTextEditor.gadget,
-    and utf8rastport.library (the glyph renderer), were consuming way too much
-    Chip RAM in v4. This has now been reduced to very little Chip RAM usage,
-    so native-screen users may find this app more reliable.
-
-    The improvements in utf8rastport.library and unitexteditor.gadget are also
-    key for the forthcoming Mastodon client "FriendSh3ep", coming next.
-
-------------------------- Version 4.3
-
- Just a small update, because r4.2 had
- problems with the OS3.9 Installer, and some binaries were
- not 100% Amiga compliant. Now they are.
- From now on, the installer will no longer check previous
- binary versions; everything will be updated
- to the version of the current package.
-
- + Fear face and dancer added to the "Popular Emojis" set.
- + Font selector now checks the format before loading a font,
-   preventing crashes from bad font files.
-  
-------------------------- Version 4
-
- Again, mostly a bugfix release!
- Thanks to the testers, three critical bugs were fixed this week.
-  Hopefully, a few new features too:
-
-  - EmojiGear (OS3.2)
-    - NEW FEATURE: tabs now have closing buttons!
-    - Fewer problems when iconifying, changing screen mode, and uniconifying.
-
-  - unitexteditor.gadget (all OSes)
-    - Four memory bugs fixed, mostly around offscreen bitmap management.
-    - "Scroll dancing" when editing a bottom-cropped line: fixed.
-    - NEW FEATURE: Right Alt + Left/Right arrows jump from word to word.
-
-  - EmojiGear & MUImojiGear
-    - No more crash when pipe-fed ANSI text, e.g.: echo "â" | EmojiGear.
-      (You can pipe in UTF-8 or ANSI text; it is disambiguated automatically.)
-    - NEW FEATURE: optionally displays the Unicode "code point" of the
-       character under the cursor, and its "Unicode block name".
-       This is a great help in finding out which character set is missing
-       from your font configuration. Fun to try with the example texts
-       test_utf8_3_multilingual.txt and test_utf8_2_symbols.txt.
-
-  - MUImojiGear (the one that works on OS3.9 and possibly lower OS versions)
-     - Ctrl key behaviour fixed when the editor is focused.
-       You can "page up" and "page down" with Ctrl+Arrows.
-     - Double-click selects a whole word, triple-click selects a whole line,
-       so keyboard handling in the MUI version is now closer to EmojiGear's.
-       This also corrects the behaviour for any future MUI application using
-       unitexteditor.gadget.
-
-  - The font NotoColorEmoji32.ttf, which contains 32x32-pixel colour emojis,
-      is derived from the official 128x128-pixel NotoColorEmoji.ttf.
-      It had incorrect metrics that made them appear slightly shifted;
-      this has been corrected in this version.
-
-
-------------------------- Version 3 
-
- Fixes three causes of memory corruption present in version 2.x.
- Applications, gadgets and the library are all significantly more stable as a result.
- Native 2-colour screen mode has also been fixed.
- The text-rendering library should even be OS3.0 compatible, but
- a bug in the old layers.library, and missing BOOPSI components,
- prevent EmojiGear from running under OS3.9. This is almost worked around by
- another version called MUImojiGear, which works
- with MUI 3.8 or MUI 5.0 on older OS versions.
- Yet the layers.library bug on OS3.9 is still present, so watch out.
- Contribute to the project if you think you can help with this.
- (Or upgrade from OS3.9 to OS3.2, which is supported and brings many fixes.)
-
---------------------------
 
 EmojiGear is a UTF-8 Unicode text editor for AmigaOS 3.9 and 3.2.x (68020+).
 It renders TrueType/OpenType fonts and displays full-colour Emoji
@@ -226,12 +22,83 @@ and display and convert any modern text correctly.
   - Optional word wrap
   - Optional ANSI escape rendering for Unix-shell-compatible display
   - Configurable font size with Ctrl+- keys
+  - New in v7: Emoji search by keywords in realtime
   - Emoji Box, letting you choose from 8 sets of 40 emojis mapped to the F keys
   - You can "pipe" the output of another command into the editor
   - Settings saved in icon tooltypes
-  - Many corrections and improvements since the first release
 
-Beyond the editor, the package installs four reusable Amiga components
+------------------------- Version 7.1
+
+  This new version of EmojiGear, the Amiga OS3 Unicode UTF-8 text editor, numbered 7,
+ comes with a lot of improvements, in itself and within the shared unitexteditor.gadget
+ and the Unicode text rendering utf8rastport.library.
+
+  - utf8rastport now knows how to correctly render GSUB character sequences, so you may type
+    a black woman teacher as a single character by typing "woman,black,school", which is the
+    actual way it works. Drawing flags and a few other strange emoji drawing rules also work.
+    This is demonstrated in the new examples_text/test_utf8_5_sequences_soul.txt
+
+  - EmojiGear has a new "realtime Emoji search by name" feature, like your very recent
+    mobile app or OSX text editor, in the bottom bar (reach it with ctrl+e). And this brings
+    something to select the skin color of a character, when unicode allows it. Just type anything,
+    really, and look what happens, I promise you'll be surprised.
+
+  - Finally OS3.9 compatible. We install and use kclicktab.gadget as a replacement for
+    clicktab.gadget, whose OS3.9 version couldn't be used. A lot of work was done
+    to bypass some OS3.9 BOOPSI bugs (many), and in consequence, MUImojiGear is
+    no longer supported nor installed.
+
+  - EmojiGear menus and panels are translated in 13 languages. The installer asks which ones
+    to install, with the matching emoji names for the emoji search. If your language is missing
+    or something is wrong, tell me at https://github.com/krabobmkd/EmojiGear/issues
+
+  - Colored emojis can now optionally be antialiased for real in true color modes. Before, they
+    were just cut out (so rendering was faster on slow Amigas).
+
+  - SHORT VERSION: If you have a Russian, Turkish or Polish USB keyboard and a patched
+    keymap, EmojiGear will detect it and will type the correct characters directly in Unicode.
+    No extra fonts needed. If it is not detected, force the encoding with ENV:KeymapCodeSet,
+    for example:  SetEnv SAVE KeymapCodeSet Amiga-1251
+
+    LONG VERSION: Since OS3.2, Russian, Turkish, and some other European-specific 1 byte text
+    encodings can be configured on Amiga OS3, by selecting a "keymap input configuration" and then
+    installing specific OS fonts that match the text encoding returned by the keymap.
+    Previously, EmojiGear would consider that all keymaps were outputting "ISO Latin-1", which is
+    the historical main encoding on Amiga, supporting most West European keymaps. Now
+    that's it: as no official Amiga OS function exists to tell which 1 byte encoding is returned
+    by a keymap as "Vanilla Keys", we created keymapcodes.library, whose role is to try
+    to detect the actual encoding corresponding to the current keymap set in Prefs/Input,
+    and then also to translate those characters to Unicode. 6 encodings are managed.
+    If this library is not found, or if keymap detection fails, the usual Latin-1 encoding is used.
+    Having an external library to manage that ensures it can be extended in any way.
+
+  - You can now load and save amongst 6 legacy "one byte encodings" (only 2 before):
+    ISO Latin-1, Latin-2, and 4 others that match the Polish/Russian/Turkish encodings that were
+    introduced with OS3.2 (if I get it right). Note most Amiga texts around are just Latin-1.
+    This is to be complete, but well: it's 2027, just use UTF-8, it's the whole point, no one
+    needs these old obsolete encodings.
+
+  - Developers: utf8rastport.library can now render UTF-8 emoji-decorated texts to abstract
+    RGBA bitmaps, and blend the alpha channel and antialiasing, not only to the graphics.library
+    "struct RastPort" like before. So you can render texts and emojis to OpenGL textures.
+    And since there is a GPU-capable ogles2.library on PiStorm, an example of a 3D app using
+    utf8rastport.library v7 is given in the SDK examples. Also added: SDK and examples for
+    kclicktab.gadget and keymapcodes.library.
+
+  - Developers: utf8rastport.library now has functions to declare "additional emojis", outside of
+    the official Unicode definition. Basically, you link small RGBA images to a given free Unicode
+    code point in the rendering context, and then UTF-8 rendering will take them into account.
+    This was done for the FriendSh3ep Mastodon client, to display server-specific emojis (in a
+    forthcoming new version). Quit Facebook and join Mastodon on Amiga! See the demonstration here:
+    https://www.youtube.com/watch?v=J_v4kxDJINw
+
+  As always: before using the installer, quit EmojiGear and the other apps that use its
+  libs, and do "avail flush", or install after a reboot.
+
+-------
+
+
+Beyond the editor, the package installs five reusable Amiga components
 that any developer can open from their own application:
   utf8rastport.library  -- FreeType 2 Unicode rendering on any RastPort,
                           with font fallback chains and colour Emoji.
@@ -239,6 +106,8 @@ that any developer can open from their own application:
                           embeddable in any application window.
   unibutton.gadget      -- a push-button gadget with Unicode/Emoji labels.
   kclicktab.gadget      -- a tab bar, usable in place of clicktab.gadget.
+  keymapcodes.library   -- which 8-bit charset the keymap uses, and its
+                          conversion to Unicode.
 
   SDK, developer docs and examples are optionally installed,
   with examples for MUI integration, and for library and gadget use.
@@ -258,8 +127,9 @@ LICENSE AND CREDITS
   UniTextEditor  (BOOPSI gadget, krb, License LGPL)
   UniButton      (BOOPSI gadget, krb, License LGPL)
   KClickTab      (BOOPSI gadget, krb, License LGPL)
+  keymapcodes.library  (krb, License LGPL)
 
- This app installs those fonts, you may install other ones:
+ This app installs these fonts, you may install other ones:
 
   LiberationSans-Regular.ttf Ascender Corporation, license GPL
   NotoColorEmoji32.ttf       NoTo, SIL Open Font License 1.1
@@ -268,7 +138,7 @@ LICENSE AND CREDITS
   OpenMoji-black-glyf.ttf    HfG Schwabisch Gmuend, Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
   TootGlyphs.ttf  By krb - GPL-3.0, missing characters selected and mixed from:
        fonts-freefont-ttf GPL-3.0
-       fonts-dejavu-core MIT like licence
+       fonts-dejavu-core MIT-like licence
        fonts-tibetan-machine GPL-1.0
        unifont_upper-17.0.05.otf GPL-2.0
 

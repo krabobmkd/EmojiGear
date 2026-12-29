@@ -1,0 +1,416 @@
+## version $VER: EmojiGear.catalog 7.1 (29.12.2026)
+## language nederlands
+## codeset 0
+; Dutch translation of EmojiGear. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Window titles ----
+MSG_WINDOW_TITLE
+EmojiGear - Unicode-teksteditor
+MSG_WINDOW_TITLE_WITHFILE
+EmojiGear - %s
+MSG_WINDOW_SUBTITLE
+Unicode-teksteditor v%s
+MSG_ABOUT_TITLE
+Over EmojiGear
+MSG_KEYMAP_TITLE
+Over de toetsenbordindeling
+;
+; ---- Menu Project ----
+MSG_MENU_PROJECT
+Project
+MSG_FILE_NEW
+Nieuw
+MSG_FILE_LOAD_UTF8
+UTF-8-tekst openen...
+MSG_FILE_LOAD_LEGACY
+Openen met codering
+MSG_OPEN_RECENT
+Recent geopend
+MSG_FILE_CLOSE
+Sluiten
+MSG_FILE_SAVE
+Opslaan
+MSG_FILE_SAVE_ALL
+Alles opslaan
+MSG_FILE_SAVE_UTF8
+Opslaan als UTF-8-tekst...
+MSG_FILE_SAVE_ESCAPED
+UTF-8 opslaan als ASCII met escapes...
+MSG_FILE_SAVE_LEGACY
+Opslaan met codering
+MSG_FILE_ABOUT
+Over EmojiGear...
+MSG_FILE_ABOUT_KEYMAP
+Over de toetsenbordindeling...
+MSG_MENU_QUIT
+Stoppen
+;
+; ---- 8-bit encodings ----
+MSG_ENC_LATIN1
+ISO-8859-1 Latin-1 (en,fr,de,es)
+MSG_ENC_LATIN2
+ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+MSG_ENC_GREEK
+ISO-8859-7 Grieks (el)
+MSG_ENC_TURKISH
+ISO-8859-9 Latin-5 Turks (tr)
+MSG_ENC_AMIGA1251
+Amiga-1251 Cyrillisch (ru)
+MSG_ENC_WIN1251
+Windows-1251 Cyrillisch (ru,uk,be,bg)
+MSG_ENCSHORT_GREEK
+Grieks
+MSG_ENCSHORT_TURKISH
+Turks
+;
+; ---- Menu Edit ----
+MSG_MENU_EDIT
+Bewerken
+MSG_EDIT_CUT
+Knippen
+MSG_EDIT_COPY
+Kopiëren als UTF-8
+MSG_EDIT_COPY_LEGACY
+Kopiëren met codering
+MSG_EDIT_PASTE
+Plakken als UTF-8
+MSG_EDIT_PASTE_LEGACY
+Plakken met codering
+MSG_EDIT_UNDO
+Ongedaan maken
+MSG_EDIT_REDO
+Opnieuw
+MSG_EDIT_EMOJIBOX
+Emojidoos...
+MSG_EDIT_EMOJISEARCH
+Emoji zoeken
+;
+; ---- Menu Navigate ----
+MSG_MENU_NAVIGATE
+Navigatie
+MSG_NAV_FIND
+Zoeken...
+MSG_NAV_FINDANDR
+Zoeken en vervangen...
+MSG_NAV_FINDNEXT
+Volgende zoeken
+MSG_NAV_FINDPREV
+Vorige zoeken
+MSG_NAV_GOTOL
+Ga naar regel...
+MSG_NAV_PREVTEXT
+Vorige tekst
+MSG_NAV_NEXTTEXT
+Volgende tekst
+;
+; ---- Menu Settings ----
+MSG_SETTINGS
+Instellingen
+MSG_SETTINGS_DOTS
+Instellingen...
+MSG_FONTSETTINGS_DOTS
+Lettertype-instellingen...
+MSG_SETTINGS_WORDWRAP
+Automatische terugloop
+MSG_SETTINGS_FORCEMONOSPACE
+Vaste tekenbreedte afdwingen
+MSG_SETTINGS_APPLYANSI
+ANSI-codes weergeven
+MSG_SETTINGS_ANSI_UNIX_COLORS
+ANSI-kleuren van Unix
+MSG_SETTINGS_DISPLAYUNICODEINFO
+Unicode-informatie tonen
+MSG_SETTING_FONTSIZEP
+Tekst vergroten
+MSG_SETTING_FONTSIZEM
+Tekst verkleinen
+;
+; ---- Requesters ----
+MSG_CLOSE_CONFIRM_TITLE
+EmojiGear - Sluiten
+MSG_CLOSE_CONFIRM_BODY
+Dit bestand heeft niet-opgeslagen wijzigingen:\n\
+%s\n\
+\n\
+Opslaan voor het sluiten?
+MSG_CLOSE_CONFIRM_GADGETS
+Opslaan|Niet opslaan
+MSG_QUIT_CONFIRM_TITLE
+EmojiGear - Stoppen
+MSG_QUIT_CONFIRM_BODY
+Een of meer bestanden hebben niet-opgeslagen wijzigingen.\n\
+\n\
+Alles opslaan voor het stoppen?
+MSG_QUIT_CONFIRM_GADGETS
+Alles opslaan|Stoppen zonder opslaan
+MSG_FILE_EXTERNAL_CHANGE_TITLE
+EmojiGear - Bestand gewijzigd
+MSG_FILE_EXTERNAL_CHANGE_BODY
+Dit bestand is door een ander programma gewijzigd:\n\
+%s\n\
+\n\
+Opnieuw laden? Niet-opgeslagen wijzigingen in dit tabblad gaan verloren.
+MSG_FILE_EXTERNAL_CHANGE_GADGETS
+Opnieuw laden|Annuleren
+MSG_GOTOL_TITLE
+Ga naar regel
+MSG_GOTOL_PROMPT
+Regelnummer (1-%lu):
+MSG_GOTOL_OK
+OK
+MSG_GOTOL_CANCEL
+Annuleren
+;
+; ---- Status bar, tabs ----
+MSG_STATUS_READY
+Gereed
+MSG_STATUS_MODIFIED
+Gewijzigd
+MSG_STATUS_SAVED
+Opgeslagen: %s
+MSG_STATUS_SAVE_FAILED
+Opslaan mislukt: %s
+MSG_STATUS_SAVE_ALL_NONE
+Niets op te slaan
+MSG_STATUS_SAVE_ALL_DONE
+%ld/%ld bestand(en) opgeslagen
+MSG_STATUS_POSITION
+ Regel %lu, Kol %lu  |  %lu regels
+MSG_ERROR_NOMEMORY
+Onvoldoende geheugen
+MSG_ERROR_OPENFILE
+Kan het bestand niet openen
+MSG_ERROR_SAVEFILE
+Kan het bestand niet opslaan
+MSG_ERROR_MENU
+Menu maken mislukt
+MSG_TAB_NEW_FILE
+Nieuw bestand
+;
+; ---- Search & Replace window ----
+MSG_SEARCH_LABEL
+Zoeken:
+MSG_REPLACE_LABEL
+Vervangen:
+MSG_SEARCH_ERASE
+X
+MSG_SEARCH_FIND_NEXT
+Volgende
+MSG_SEARCH_FIND_PREV
+Vorige
+MSG_SEARCH_REPLACE
+Vervangen
+MSG_SEARCH_REPLACE_ALL
+Alles vervangen
+MSG_SEARCH_CASE_SENS
+Hoofdlettergevoelig
+MSG_SEARCH_CLOSE
+Sluiten
+;
+; ---- Settings window ----
+MSG_SETTINGS_EDITORDISPLAY
+Weergave van de editor:
+MSG_SETTINGS_EDITORBGCOLOR
+Achtergrondkleur
+MSG_SETTINGS_EDITORPENCOLOR
+Tekstkleur
+MSG_SETTINGS_TABSPACES
+Spaties per tab
+MSG_SETTINGS_VISUALIZETABS
+Tabs tonen
+MSG_SETTINGS_TABSARESPACES
+Tab-toets voegt spaties in
+MSG_SETTINGS_EMOJISEARCH
+Emoji zoeken
+MSG_SETTINGS_EMOJISEARCH_ENGLISH
+Ook in het Engels zoeken
+;
+; ---- Font Settings window ----
+MSG_FONTSETTINGS
+Lettertype-instellingen
+MSG_FONTSETTINGS_ANTIALIAS
+Randen verzachten indien mogelijk
+MSG_FONTSETTINGS_EMOJIQUALITY
+Emojikwaliteit
+MSG_FONTSETTINGS_EMOJIQ_LOW
+Laag
+MSG_FONTSETTINGS_EMOJIQ_SCALING
+Beter schalen
+MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+Beter + volledige overvloeiing
+MSG_FONTSETTINGS_OPTIONS_GROUP
+Opties
+MSG_FONTSETTINGS_FONTS_GROUP
+Lettertypen
+MSG_FONTSETTINGS_PRIMARY
+Hoofdlettertype:
+MSG_FONTSETTINGS_FALLBACK1
+Reservelettertype 1:
+MSG_FONTSETTINGS_FALLBACK2
+Reservelettertype 2:
+MSG_FONTSETTINGS_FALLBACK3
+Reservelettertype 3:
+MSG_FONTSETTINGS_EMOJIFONT
+Emojilettertype:
+MSG_FONTSETTINGS_PRESETS_GROUP
+Voorinstellingen
+MSG_FONTSETTINGS_PRESET_LOW
+Licht, 2 kleuren
+MSG_FONTSETTINGS_PRESET_HQ
+Hoge kwaliteit
+MSG_FONTSETTINGS_PRESET_MONO
+Hoge kwaliteit, vaste breedte
+;
+; ---- Emoji Box window ----
+MSG_EMOJIBOX_TITLE
+Emojidoos
+MSG_EMOJIBOX_SET
+Set:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Populaire emoji's
+MSG_EMOJISET_URBAN
+Stadsemoji's
+MSG_EMOJISET_NATURE
+Natuuremoji's
+MSG_EMOJISET_SYMBOLS
+Symbolen
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Koken
+MSG_EMOJISET_CULTURE
+Cultuur
+MSG_EMOJISET_YEAREVENTS
+Feestdagen
+MSG_EMOJISET_BUSINESS
+Kantoor
+MSG_EMOJISET_ANIMALS
+Dieren
+MSG_EMOJISET_DIACRITICS
+Diakritische tekens
+MSG_ANSI_GROUP
+ANSI-escapecodes
+MSG_ANSI_BOLD
+Vet
+MSG_ANSI_ITALIC
+Cursief
+MSG_ANSI_UNDERLINE
+Onderstreept
+MSG_ANSI_INVERSE
+Omgekeerd
+MSG_ANSI_BLUE
+Blauw
+MSG_ANSI_RED
+Rood
+MSG_ANSI_GREEN
+Groen
+MSG_ANSI_YELLOW
+Geel
+MSG_ANSI_WHITE
+Wit
+MSG_ANSI_BLACK
+Zwart
+MSG_ANSI_NORMAL
+Normaal
+;
+; ---- "About EmojiGear" page, in UTF-8 in the catalog ----
+MSG_ABOUT_POEM
+  Eindelijk, op het aloude Amigascherm,\n\
+  bloeien woorden in elke taal, elk met eigen stem.\n\
+  Een Unicode-editor — eindelijk is hij daar —\n\
+  waar elke emoji blijft staan, jaar na jaar. 🌷\n
+MSG_ABOUT_SUBTITLE
+Unicode-UTF-8-teksteditor voor AmigaOS 3
+MSG_ABOUT_CREDITS
+  Auteur   : Krb\n\
+  Licentie : het pakket is GPL, het programma en de bibliotheken LGPL sinds v5.2\n\
+\n\
+  Gebouwd op open wortels, vrij als de lentebries:\n
+MSG_ABOUT_FONTS
+ Deze lettertypen worden meegeïnstalleerd, u kunt er andere toevoegen:\n
+MSG_ABOUT_TOOTGLYPHS
+ontbrekende tekens, gekozen en samengesteld uit:
+MSG_ABOUT_SOURCES
+De broncode bloeit hier:
+MSG_ABOUT_ISSUES
+Plant uw bugs en wensen hier:
+MSG_ABOUT_FOOTER
+Mogen uw woorden voor altijd vliegen op de bries van de Amiga.
+;
+; ---- "About keymap" page, in UTF-8 in the catalog ----
+MSG_KEYMAP_HEADER
+Over de toetsenbordindeling
+MSG_KEYMAP_INTRO
+Op AmigaOS 3 geeft geen enkele officiële functie de tekstcodering van de\n\
+huidige toetsenbordindeling (keymap), dus EmojiGear leidt die af met\n\
+keymapcodes.library. Sinds OS3.2 kan dat uit de naam van de keymap\n\
+(keymap.resource) voor de Russische, Griekse, Turkse, Poolse en\n\
+Sloveense keymaps van de installatiedisks, en anders uit de tekenset van\n\
+de locale. Op AROS geeft de omgevingsvariabele Charset (ENV:Charset) de\n\
+codering; keymapcodes.library leest die ook op de andere systemen als\n\
+hij bestaat. ENV:KeymapCodeSet dwingt de codering op elk systeem af,\n\
+bijvoorbeeld:\n\
+    SetEnv SAVE KeymapCodeSet Amiga-1251\n\
+Hebt u een bijzondere codering en keymap, dan kunt u uw eigen\n\
+keymapcodes.library aanpassen (broncode in KeymapCodes/ van EmojiGear).\n
+MSG_KEYMAP_NOLIBRARY
+keymapcodes.library is niet geïnstalleerd: toetsen worden gelezen als\n\
+   ISO-8859-1 (Latin-1). Installeer hem in LIBS: voor andere keymaps.\n
+MSG_KEYMAP_OLDLIBRARY
+Deze keymapcodes.library is te oud om te melden hoe hij de codering\n\
+   herkent. Installeer die van deze EmojiGear.\n
+MSG_KEYMAP_DETECTION
+Herkenning, op volgorde, het eerste antwoord telt:
+MSG_KEYMAP_COL_STEP
+Stap
+MSG_KEYMAP_COL_VALUE
+Waarde
+MSG_KEYMAP_COL_ENCODING
+Codering
+MSG_KEYMAP_NOTREAD
+(niet gelezen)
+MSG_KEYMAP_NOTSET
+(niet ingesteld)
+MSG_KEYMAP_NOTFOUND
+(niet gevonden)
+MSG_KEYMAP_NOLOCALE
+(geen locale)
+MSG_KEYMAP_STEP_NAME
+Naam van keymap
+MSG_KEYMAP_STEP_LOCALE
+Locale-CodeSet
+MSG_KEYMAP_STEP_DEFAULT
+Standaard
+MSG_KEYMAP_CODESET0
+Locale-CodeSet 0 betekent niet ingesteld (voor OS3.2, AROS).
+MSG_KEYMAP_CODESETUNKNOWN
+Locale-CodeSet %lu wordt niet ondersteund door keymapcodes.library.
+MSG_KEYMAP_RESULT
+Resultaat:
+MSG_KEYMAP_KEYMAP
+Keymap
+MSG_KEYMAP_DETECTEDBY
+Herkend via
+MSG_KEYMAP_BY_DEFAULT
+standaard, niets gevonden
+MSG_KEYMAP_BY_NAME
+naam van de keymap
+MSG_KEYMAP_BY_LOCALE
+CodeSet van de locale
+MSG_KEYMAP_EDITORUSES
+Editor gebruikt
+MSG_KEYMAP_CHANGED
+(herkend bij het starten: de keymap of locale is sindsdien gewijzigd)
+MSG_KEYMAP_LIBRARIES
+Bibliotheken:
+MSG_KEYMAP_NOTOPENED
+niet geopend
+MSG_KEYMAP_UNSUPPORTED
+niet ondersteund
+MSG_KEYMAP_CHARACTERS
+Tekens van %s, bytes 0x80-0xFF (· = geen of besturingsteken):

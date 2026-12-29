@@ -1,7 +1,23 @@
 #!/usr/bin/env python3
 """Compare testemojinames with a brute-force search for every prefix of every
 word, plus near misses.  usage: check_index.py <testemojinames> <index> ..."""
-import bisect, re, struct, subprocess, sys
+import bisect, os, re, struct, subprocess, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools'))
+from mkemojinames import CYRILLIC, GREEK
+
+LETTERS = {n: {code: c for c, code in codes.items() if c != 'ς'}
+           for n, codes in (GREEK, CYRILLIC)}
+
+
+def typed(w, alphabet):
+    """The word of the index as the user types it, None if it can't be typed"""
+    if alphabet == 0:
+        return w
+    codes = re.findall('z.?|.', w)
+    if any(c not in LETTERS[alphabet] for c in codes):
+        return None
+    return ''.join(LETTERS[alphabet][c] for c in codes)
 
 BONUS = 16
 exe = sys.argv[1]
@@ -19,14 +35,14 @@ for path in sys.argv[2:]:
     qs = {w[:i] for w, _ in words for i in range(1, len(w) + 1)}
     qs |= {a + b for a in map(chr, range(97, 123)) for b in map(chr, range(97, 123))}
     qs |= {q + x for q in list(qs) for x in 'aqz'}
-    qs = sorted(q for q in qs if len(q) < 31)
+    qs = sorted(q for q in qs if len(q) < 31 and typed(q, d[47]))
     def string(o):
         return d[o:d.index(b'\0', o)].decode()
     # the reverse index must be sorted as the C side searches it
     keys = [string(e).replace('\ufe0f', '').encode() for e, _ in emo]
     assert keys == sorted(keys) and len(set(keys)) == len(keys)
     names = [(string(e), string(o)) for e, o in emo if ord(string(e)[0]) >= 0x800]
-    inp = '\n'.join(qs + [c for c, _ in names]) + '\n'
+    inp = '\n'.join([typed(q, d[47]) for q in qs] + [c for c, _ in names]) + '\n'
     out = subprocess.run([exe, path], input=inp, capture_output=True, encoding='utf8')
     assert out.returncode == 0, out.stderr
     lines = out.stdout.splitlines()

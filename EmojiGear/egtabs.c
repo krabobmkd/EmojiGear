@@ -71,6 +71,12 @@ static void egTabsReal_FillLabel(char *buf, ULONG bufsz, const char *key)
         else
             snprintf(buf, bufsz, "%s %d", LOC(MSG_TAB_NEW_FILE), serial);
         buf[bufsz - 1] = '\0';
+    } else if (strcmp(key, EG_TABKEY_ABOUT) == 0) {
+        strncpy(buf, LOC(MSG_ABOUT_TITLE), bufsz - 1);
+        buf[bufsz - 1] = '\0';
+    } else if (strcmp(key, EG_TABKEY_ABOUTKEYMAP) == 0) {
+        strncpy(buf, LOC(MSG_KEYMAP_TITLE), bufsz - 1);
+        buf[bufsz - 1] = '\0';
     } else {
         const char *fp = (const char *)FilePart((STRPTR)key);
         const char *name = fp ? fp : key;

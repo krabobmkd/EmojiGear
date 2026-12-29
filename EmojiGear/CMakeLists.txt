@@ -38,6 +38,10 @@ set(EMOJIGEAR_SOURCES
     egkeys.c
     egemojisearch.c
     egstatusbar.c
+    egencodings.c
+    # charset tables of keymapcodes.library, linked in for load/save
+    ../KeymapCodes/kmc_core.c
+    ../KeymapCodes/kmc_tables.c
 #    egtabs_safe.c
 #    egtabs_fallbackclass.c
 )
@@ -51,6 +55,7 @@ set(EMOJIGEAR_SOURCES
 # That subdirectory is not a cmake target yet when libutf8rastport is
 # configured, so we add it as a global directory-scope include.
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../sdk/include)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../KeymapCodes)
 
 
 add_subdirectory(../libutf8rastport    ${CMAKE_CURRENT_BINARY_DIR}/libutf8rastport)
@@ -65,7 +70,7 @@ add_subdirectory(../KeymapCodes        ${CMAKE_CURRENT_BINARY_DIR}/KeymapCodes)
 add_subdirectory(../EmojiNames         ${CMAKE_CURRENT_BINARY_DIR}/EmojiNames)
 
 add_subdirectory(../sdk/examples   ${CMAKE_CURRENT_BINARY_DIR}/examples)
-add_subdirectory(../MUImojiGear    ${CMAKE_CURRENT_BINARY_DIR}/MUImojiGear)
+#add_subdirectory(../MUImojiGear    ${CMAKE_CURRENT_BINARY_DIR}/MUImojiGear)
 
 
 # ---- EmojiGear executable ------------------------------------------------

@@ -11,6 +11,7 @@
 #include "egmenu.h"
 
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -25,9 +26,14 @@
 #include "egsettingsview.h"
 #include "egfontsview.h"
 #include <gadgets/unitexteditor.h>
+#include <proto/keymap.h>
+#include <proto/locale.h>
+#include <proto/keymapcodes.h>
+#include <libraries/keymapcodes.h>
 #include <proto/requester.h>
 #include <classes/requester.h>
 #include "egtabs.h"
+#include "egencodings.h"
 #include "egnotify.h"
 
 
@@ -39,24 +45,41 @@ extern struct Library *AslBase;
 static EgAction s_actions[ACTION_COUNT] = {
     /* ACTION_FILE_NEW       */ { Action_FileNew,        MSG_FILE_NEW,          NULL },
     /* ACTION_FILE_LOAD_UTF8 */ { Action_FileLoadUTF8,   MSG_FILE_LOAD_UTF8,    NULL },
-    /* ACTION_FILE_LOAD_LATIN1*/{ Action_FileLoadLatin1, MSG_FILE_LOAD_LATIN1,  NULL },
-    /* ACTION_FILE_LOAD_LATIN2*/{ Action_FileLoadLatin2, MSG_FILE_LOAD_LATIN2,  NULL },
-    /* ACTION_FILE_LOAD_LATIN2*/{ Action_FileClose, MSG_FILE_CLOSE,  NULL },
+    /* ACTION_FILE_LOAD_LATIN1   */ { Action_FileLoadLatin1,    MSG_ENC_LATIN1,    NULL },
+    /* ACTION_FILE_LOAD_LATIN2   */ { Action_FileLoadLatin2,    MSG_ENC_LATIN2,    NULL },
+    /* ACTION_FILE_LOAD_GREEK    */ { Action_FileLoadGreek,     MSG_ENC_GREEK,     NULL },
+    /* ACTION_FILE_LOAD_TURKISH  */ { Action_FileLoadTurkish,   MSG_ENC_TURKISH,   NULL },
+    /* ACTION_FILE_LOAD_AMIGA1251*/ { Action_FileLoadAmiga1251, MSG_ENC_AMIGA1251, NULL },
+    /* ACTION_FILE_LOAD_WIN1251  */ { Action_FileLoadWin1251,   MSG_ENC_WIN1251,   NULL },
+    /* ACTION_FILE_CLOSE         */ { Action_FileClose, MSG_FILE_CLOSE,  NULL },
     /* ACTION_FILE_SAVE         */ { Action_FileSave,        MSG_FILE_SAVE,         NULL },
     /* ACTION_FILE_SAVE_ALL     */ { Action_FileSaveAll,     MSG_FILE_SAVE_ALL,     NULL },
     /* ACTION_FILE_SAVE_UTF8    */ { Action_FileSaveUTF8,    MSG_FILE_SAVE_UTF8,    NULL },
     /* ACTION_FILE_SAVE_ESCAPED */ { Action_FileSaveEscaped, MSG_FILE_SAVE_ESCAPED, NULL },
-    /* ACTION_FILE_SAVE_LATIN1  */ { Action_FileSaveLatin1,  MSG_FILE_SAVE_LATIN1,  NULL },
-    /* ACTION_FILE_SAVE_LATIN2  */ { Action_FileSaveLatin2,  MSG_FILE_SAVE_LATIN2,  NULL },
+    /* ACTION_FILE_SAVE_LATIN1   */ { Action_FileSaveLatin1,    MSG_ENC_LATIN1,    NULL },
+    /* ACTION_FILE_SAVE_LATIN2   */ { Action_FileSaveLatin2,    MSG_ENC_LATIN2,    NULL },
+    /* ACTION_FILE_SAVE_GREEK    */ { Action_FileSaveGreek,     MSG_ENC_GREEK,     NULL },
+    /* ACTION_FILE_SAVE_TURKISH  */ { Action_FileSaveTurkish,   MSG_ENC_TURKISH,   NULL },
+    /* ACTION_FILE_SAVE_AMIGA1251*/ { Action_FileSaveAmiga1251, MSG_ENC_AMIGA1251, NULL },
+    /* ACTION_FILE_SAVE_WIN1251  */ { Action_FileSaveWin1251,   MSG_ENC_WIN1251,   NULL },
     /* ACTION_FILE_ABOUT        */ { Action_FileAbout,       MSG_FILE_ABOUT,        NULL },
+    /* ACTION_FILE_ABOUT_KEYMAP */ { Action_FileAboutKeymap, MSG_FILE_ABOUT_KEYMAP, NULL },
     /* ACTION_FILE_QUIT         */ { Action_FileQuit,        MSG_MENU_QUIT,         NULL },
     /* ACTION_EDIT_CUT          */ { Action_EditCut,         MSG_EDIT_CUT,          NULL },
     /* ACTION_EDIT_COPY         */ { Action_EditCopy,        MSG_EDIT_COPY,         NULL },
-    /* ACTION_EDIT_COPY_LATIN1  */ { Action_EditCopyLatin1,  MSG_EDIT_COPY_LATIN1,  NULL },
-    /* ACTION_EDIT_COPY_LATIN2  */ { Action_EditCopyLatin2,  MSG_EDIT_COPY_LATIN2,  NULL },
+    /* ACTION_EDIT_COPY_LATIN1   */ { Action_EditCopyLatin1,    MSG_ENC_LATIN1,    NULL },
+    /* ACTION_EDIT_COPY_LATIN2   */ { Action_EditCopyLatin2,    MSG_ENC_LATIN2,    NULL },
+    /* ACTION_EDIT_COPY_GREEK    */ { Action_EditCopyGreek,     MSG_ENC_GREEK,     NULL },
+    /* ACTION_EDIT_COPY_TURKISH  */ { Action_EditCopyTurkish,   MSG_ENC_TURKISH,   NULL },
+    /* ACTION_EDIT_COPY_AMIGA1251*/ { Action_EditCopyAmiga1251, MSG_ENC_AMIGA1251, NULL },
+    /* ACTION_EDIT_COPY_WIN1251  */ { Action_EditCopyWin1251,   MSG_ENC_WIN1251,   NULL },
     /* ACTION_EDIT_PASTE        */ { Action_EditPaste,       MSG_EDIT_PASTE,        NULL },
-    /* ACTION_EDIT_PASTE_LATIN1 */ { Action_EditPasteLatin1, MSG_EDIT_PASTE_LATIN1, NULL },
-    /* ACTION_EDIT_PASTE_LATIN2 */ { Action_EditPasteLatin2, MSG_EDIT_PASTE_LATIN2, NULL },
+    /* ACTION_EDIT_PASTE_LATIN1   */ { Action_EditPasteLatin1,    MSG_ENC_LATIN1,    NULL },
+    /* ACTION_EDIT_PASTE_LATIN2   */ { Action_EditPasteLatin2,    MSG_ENC_LATIN2,    NULL },
+    /* ACTION_EDIT_PASTE_GREEK    */ { Action_EditPasteGreek,     MSG_ENC_GREEK,     NULL },
+    /* ACTION_EDIT_PASTE_TURKISH  */ { Action_EditPasteTurkish,   MSG_ENC_TURKISH,   NULL },
+    /* ACTION_EDIT_PASTE_AMIGA1251*/ { Action_EditPasteAmiga1251, MSG_ENC_AMIGA1251, NULL },
+    /* ACTION_EDIT_PASTE_WIN1251  */ { Action_EditPasteWin1251,   MSG_ENC_WIN1251,   NULL },
     /* ACTION_EDIT_UNDO         */ { Action_EditUndo,        MSG_EDIT_UNDO,         NULL },
     /* ACTION_EDIT_REDO         */ { Action_EditRedo,        MSG_EDIT_REDO,         NULL },
 
@@ -458,46 +481,12 @@ BOOL Action_FileLoadUTF8(struct App *ctx)
 }
 
 /* -------------------------------------------------------------------------
- * ISO 8859-2 (Latin-2) → Unicode code-point table, for bytes 0x80..0xFF.
- *
- * Bytes 0x80..0x9F are the same C1 controls as Latin-1 (identity mapping).
- * Bytes 0xA0..0xFF map to the Unicode code points listed in ISO 8859-2.
- * All code points are < U+0800, so every entry encodes to 1 or 2 UTF-8 bytes.
- * -------------------------------------------------------------------------*/
-static const unsigned short latin2_unicode[128] = {
-    /* 0x80-0x9F: C1 controls, identity (same as Latin-1) */
-    0x0080,0x0081,0x0082,0x0083,0x0084,0x0085,0x0086,0x0087,
-    0x0088,0x0089,0x008A,0x008B,0x008C,0x008D,0x008E,0x008F,
-    0x0090,0x0091,0x0092,0x0093,0x0094,0x0095,0x0096,0x0097,
-    0x0098,0x0099,0x009A,0x009B,0x009C,0x009D,0x009E,0x009F,
-    /* 0xA0-0xAF */
-    0x00A0,0x0104,0x02D8,0x0141,0x00A4,0x013D,0x015A,0x00A7,
-    0x00A8,0x0160,0x015E,0x0164,0x0179,0x00AD,0x017D,0x017B,
-    /* 0xB0-0xBF */
-    0x00B0,0x0105,0x02DB,0x0142,0x00B4,0x013E,0x015B,0x02C7,
-    0x00B8,0x0161,0x015F,0x0165,0x017A,0x02DD,0x017E,0x017C,
-    /* 0xC0-0xCF */
-    0x0154,0x00C1,0x00C2,0x0102,0x00C4,0x0139,0x0106,0x00C7,
-    0x010C,0x00C9,0x0118,0x00CB,0x011A,0x00CD,0x00CE,0x010E,
-    /* 0xD0-0xDF */
-    0x0110,0x0143,0x0147,0x00D3,0x00D4,0x0150,0x00D6,0x00D7,
-    0x0158,0x016E,0x00DA,0x0170,0x00DC,0x00DD,0x0162,0x00DF,
-    /* 0xE0-0xEF */
-    0x0155,0x00E1,0x00E2,0x0103,0x00E4,0x013A,0x0107,0x00E7,
-    0x010D,0x00E9,0x0119,0x00EB,0x011B,0x00ED,0x00EE,0x010F,
-    /* 0xF0-0xFF */
-    0x0111,0x0144,0x0148,0x00F3,0x00F4,0x0151,0x00F6,0x00F7,
-    0x0159,0x016F,0x00FA,0x0171,0x00FC,0x00FD,0x0163,0x02D9,
-};
-
-/* -------------------------------------------------------------------------
  * Convert a single-byte legacy encoding buffer to a UTF-8 AllocVec string.
+ * encoding: EG_ENC_xxx (egencodings.h), Latin-1 for anything else.
+ * Bytes with no character in the encoding become U+FFFD.
  *
- * encoding == 1 → ISO 8859-1 (Latin-1): code point = byte value (identity)
- * encoding == 2 → ISO 8859-2 (Latin-2): code point from latin2_unicode table
- *
- * All resulting code points are < U+0800, so each source byte expands to at
- * most 2 UTF-8 bytes.  Output buffer is AllocVec(srcLen*2+1, MEMF_ANY).
+ * Code points are < U+10000, so each source byte expands to at most
+ * 3 UTF-8 bytes.  Output buffer is AllocVec(srcLen*3+1, MEMF_ANY).
  * Caller must FreeVec() the result.  Returns NULL on allocation failure.
  * -------------------------------------------------------------------------*/
 char *convert_to_utf8(const char *src, LONG srcLen, int encoding)
@@ -505,22 +494,27 @@ char *convert_to_utf8(const char *src, LONG srcLen, int encoding)
     char *out, *p;
     LONG  i;
 
-    out = (char *)AllocVec((ULONG)(srcLen * 2 + 1), MEMF_ANY);
+    out = (char *)AllocVec((ULONG)(srcLen * 3 + 1), MEMF_ANY);
     if (!out) return NULL;
 
     p = out;
     for (i = 0; i < srcLen; i++) {
         unsigned int b  = (unsigned char)src[i];
-        unsigned int cp = b; /* Latin-1: code point == byte value */
+        unsigned int cp = b;
 
-        if (encoding == 2 && b >= 0x80)
-            cp = (unsigned int)latin2_unicode[b - 0x80];
+        if (b >= 0x80) {
+            cp = (unsigned int)EgEnc_ByteToUnicode(encoding, (UBYTE)b);
+            if (cp == 0) cp = 0xFFFD;
+        }
 
         if (cp < 0x80) {
             *p++ = (char)cp;
-        } else {
-            /* U+0080..U+07FF: 2-byte UTF-8 */
+        } else if (cp < 0x800) {
             *p++ = (char)(0xC0 | (cp >> 6));
+            *p++ = (char)(0x80 | (cp & 0x3F));
+        } else {
+            *p++ = (char)(0xE0 | (cp >> 12));
+            *p++ = (char)(0x80 | ((cp >> 6) & 0x3F));
             *p++ = (char)(0x80 | (cp & 0x3F));
         }
     }
@@ -529,7 +523,7 @@ char *convert_to_utf8(const char *src, LONG srcLen, int encoding)
 }
 
 /* Load a single-byte encoded file from a known path into the editor.
- * encoding: 1=Latin-1, 2=Latin-2 */
+ * encoding: EG_ENC_xxx, a legacy one */
 BOOL load_encoded_from_path(struct App *ctx, const char *path, int encoding)
 {
     BPTR   fh;
@@ -588,14 +582,30 @@ BOOL load_encoded_from_path(struct App *ctx, const char *path, int encoding)
     return ok;
 }
 
-static BOOL load_encoded(struct App *ctx, ULONG titleMsgID, int encoding)
+/* ASL title of a legacy load/save: "Load Legacy: ISO-8859-7 Greek (el)",
+ * from the submenu name and the encoding label without its "...". */
+static const char *legacy_title(ULONG branchMsg, int encoding)
+{
+    static char title[96];
+    size_t n;
+
+    snprintf(title, sizeof(title), "%s: %s",
+             LOC(branchMsg), LOC(EgEnc_LabelMsg(encoding)));
+    title[sizeof(title) - 1] = 0;
+    n = strlen(title);
+    while (n > 0 && title[n - 1] == '.') title[--n] = 0;
+    return title;
+}
+
+static BOOL load_encoded(struct App *ctx, int encoding)
 {
     char *path;
     BOOL  ok;
 
     if (!ctx || !ctx->textEditorObj) return FALSE;
 
-    path = asl_request_file(CurrentMainWindow, LOC(titleMsgID), FALSE);
+    path = asl_request_file(CurrentMainWindow,
+                            legacy_title(MSG_FILE_LOAD_LEGACY, encoding), FALSE);
     if (!path) return FALSE;
 
     ok = load_encoded_from_path(ctx, path, encoding);
@@ -608,15 +618,12 @@ static BOOL load_encoded(struct App *ctx, ULONG titleMsgID, int encoding)
     return ok;
 }
 
-BOOL Action_FileLoadLatin1(struct App *ctx)
-{
-    return load_encoded(ctx, MSG_FILE_LOAD_LATIN1, 1);
-}
-
-BOOL Action_FileLoadLatin2(struct App *ctx)
-{
-    return load_encoded(ctx, MSG_FILE_LOAD_LATIN2, 2);
-}
+BOOL Action_FileLoadLatin1(struct App *ctx)    { return load_encoded(ctx, EG_ENC_LATIN1); }
+BOOL Action_FileLoadLatin2(struct App *ctx)    { return load_encoded(ctx, EG_ENC_LATIN2); }
+BOOL Action_FileLoadGreek(struct App *ctx)     { return load_encoded(ctx, EG_ENC_GREEK); }
+BOOL Action_FileLoadTurkish(struct App *ctx)   { return load_encoded(ctx, EG_ENC_TURKISH); }
+BOOL Action_FileLoadAmiga1251(struct App *ctx) { return load_encoded(ctx, EG_ENC_AMIGA1251); }
+BOOL Action_FileLoadWin1251(struct App *ctx)   { return load_encoded(ctx, EG_ENC_WIN1251); }
 
 BOOL Action_FileClose(struct App *ctx)
 {
@@ -845,7 +852,7 @@ BOOL Action_FileSaveEscaped(struct App *ctx)
  * -------------------------------------------------------------------------*/
 BOOL Action_FileAbout(struct App *ctx)
 {
-    static const char aboutKey[] = ":About EmojiGear";
+    static const char aboutKey[] = EG_TABKEY_ABOUT;
     int i;
 
     if (!ctx || !ctx->textEditorObj) return FALSE;
@@ -869,30 +876,27 @@ BOOL Action_FileAbout(struct App *ctx)
     " \xF0\x9F\x90\xA6\n\n"
 
     /* ---- poem ---- */
-    "  At long last, upon the ancient Amiga screen,\n"
-    "  words of every tongue now bloom and gleam.\n"
-    "  A Unicode text editor \xe2\x80\x94 here, at last \xe2\x80\x94\n"
-    "  where every glyph and emoji holds fast. \xF0\x9F\x8C\xB7\n\n"
+    "%s\n"
 
     /* ---- title ---- */
     "     \xe2\x9c\xa8  EmojiGear v%s  \xe2\x9c\xa8\n"
-    "     UTF-8 Unicode Text Editor for AmigaOS 3\n\n"
+    "     %s\n\n"
 
     /* ---- credits ---- */
-    "  Author  : Krb\n"
-    "  License : Package is GPL, App and libs are LGPL since v5.2\n\n"
-    "  Built upon open roots, free as the spring breeze:\n\n"
+    "%s\n"
     "  \xF0\x9F\x8C\xBF utf8rastport.library  (LGPL)\n"
     "       embedding FreeType2 (FTL), libpng and zlib\n"
     "  \xF0\x9F\x8C\xBF UniTextEditor  (BOOPSI gadget, krb, License LGPL)\n"
-    "  \xF0\x9F\x8C\xBF UniButton      (BOOPSI gadget, krb, License LGPL)\n\n"
-    " This app install those fonts, you may install other ones:\n\n"
+    "  \xF0\x9F\x8C\xBF UniButton      (BOOPSI gadget, krb, License LGPL)\n"
+    "  \xF0\x9F\x8C\xBF KClickTab      (BOOPSI gadget, krb, License LGPL)\n"
+    "  \xF0\x9F\x8C\xBF keymapcodes.library  (krb, License LGPL)\n\n"
+    "%s\n"
     "  LiberationSans-Regular.ttf Ascender Corporation, license GPL\n"
     "  NotoColorEmoji32.ttf       NoTo, SIL Open Font License 1.1\n"
     "  NotoSansJP-Regular.otf       NoTo, SIL Open Font License 1.1\n"
     "  UbuntuMono-Regular.ttf     Canonical Ltd, Ubuntu Font Licence Version 1.0 (UFL)\n"
     "  OpenMoji-black-glyf.ttf    HfG Schwäbisch Gmünd, Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)\n"
-    "  TootGlyphs.ttf  By krb - GPL-3.0, missing characters selected and mixed from:\n"
+    "  TootGlyphs.ttf  By krb - GPL-3.0, %s\n"
     "       fonts-freefont-ttf GPL-3.0\n"
     "       fonts-dejavu-core MIT like licence\n"
     "       fonts-tibetan-machine GPL-1.0\n"
@@ -900,20 +904,22 @@ BOOL Action_FileAbout(struct App *ctx)
     "\n"
 
     /* ---- links ---- */
-    "\xF0\x9F\x90\xA6 Source code blossoms at:\n"
+    "\xF0\x9F\x90\xA6 %s\n"
     "     https://github.com/krabobmkd/EmojiGear\n\n"
-    "\xF0\x9F\x8C\xB1 Plant your bugs and feature wishes here:\n"
+    "\xF0\x9F\x8C\xB1 %s\n"
     "     https://github.com/krabobmkd/EmojiGear/issues\n\n"
 
     /* ---- footer row ---- */
     "  \xF0\x9F\x8C\xB7 \xF0\x9F\x8C\xBC \xF0\x9F\x8C\xBB"
-    " May your words fly on the Amiga breeze forever."
+    " %s"
     " \xF0\x9F\x8C\xBB \xF0\x9F\x8C\xBC \xF0\x9F\x8C\xB7\n\n"
     "\xF0\x9F\x90\xA6 \xF0\x9F\x8C\xB8 \xF0\x9F\x90\xA6 \xF0\x9F\x8C\xB8"
     " \xF0\x9F\x90\xA6 \xF0\x9F\x8C\xB8 \xF0\x9F\x90\xA6 \xF0\x9F\x8C\xB8"
     " \xF0\x9F\x90\xA6\n",
 
-    EMOJIGEAR_VERSION);
+    LOC(MSG_ABOUT_POEM), EMOJIGEAR_VERSION, LOC(MSG_ABOUT_SUBTITLE),
+    LOC(MSG_ABOUT_CREDITS), LOC(MSG_ABOUT_FONTS), LOC(MSG_ABOUT_TOOTGLYPHS),
+    LOC(MSG_ABOUT_SOURCES), LOC(MSG_ABOUT_ISSUES), LOC(MSG_ABOUT_FOOTER));
 
     EgTabs_AddOrSelectTab(aboutKey);
     SetGdAttrs(ctx->textEditorObj,
@@ -925,7 +931,301 @@ BOOL Action_FileAbout(struct App *ctx)
     SyncVScroller();
     SyncHScroller();
     BMainWindow_SetTitleLocS(&app->mainwindow, MSG_WINDOW_TITLE_WITHFILE,
-                             "About EmojiGear");
+                             LOC(MSG_ABOUT_TITLE));
+    UpdateStatusBar();
+    return TRUE;
+}
+
+/* -------------------------------------------------------------------------
+ * Action: About keymap – read-only tab telling how the charset of the
+ * keymap bytes was found (keymapcodes.library), and what it contains.
+ * -------------------------------------------------------------------------*/
+static char  s_kmPage[8192];
+static ULONG s_kmLen;
+
+static void km_add(const char *fmt, ...)
+{
+    va_list args;
+    int n;
+    if (s_kmLen >= sizeof(s_kmPage) - 1) return;
+    va_start(args, fmt);
+    n = vsnprintf(s_kmPage + s_kmLen, sizeof(s_kmPage) - s_kmLen, fmt, args);
+    va_end(args);
+    if (n > 0) {
+        s_kmLen += (ULONG)n;
+        if (s_kmLen > sizeof(s_kmPage) - 1) s_kmLen = sizeof(s_kmPage) - 1;
+    }
+}
+
+/* MIME name of a charset number, without the library: only Latin-1/2 */
+static const char *km_codeset_name(ULONG cs)
+{
+    const char *n = NULL;
+    if (cs == 0 || cs == UTED_VANILLAKEY_LATIN1) cs = KMC_CODESET_ISO_8859_1;
+    if (cs == UTED_VANILLAKEY_LATIN2) cs = KMC_CODESET_ISO_8859_2;
+    if (KeymapCodesBase) n = (const char *)KMC_CodeSetName(cs);
+    if (!n && cs == KMC_CODESET_ISO_8859_1) n = "ISO-8859-1";
+    if (!n && cs == KMC_CODESET_ISO_8859_2) n = "ISO-8859-2";
+    return n ? n : LOC(MSG_KEYMAP_UNSUPPORTED);
+}
+
+/* Append s and pad with spaces to width characters (not bytes: s is
+ * UTF-8, a 2-byte letter takes one column). */
+static void km_pad(const char *s, int width)
+{
+    int n = 0;
+    const unsigned char *p;
+    for (p = (const unsigned char *)s; *p; p++)
+        if ((*p & 0xC0) != 0x80) n++;
+    km_add("%s", s);
+    while (n++ < width) km_add(" ");
+}
+
+/* Start of a "label   value" line */
+static void km_label(const char *label)
+{
+    km_add("  ");
+    km_pad(label, 22);
+    km_add(" ");
+}
+
+static void km_version(const char *label, struct Library *lib)
+{
+    km_label(label);
+    if (lib)
+        km_add("%ld.%ld\n", (long)lib->lib_Version, (long)lib->lib_Revision);
+    else
+        km_add("%s\n", LOC(MSG_KEYMAP_NOTOPENED));
+}
+
+/* One table row. win: this step gave the result. */
+static void km_row(BOOL win, const char *step, const char *value, ULONG cs)
+{
+    km_add("%s ", win ? "\xe2\x9c\x85" : "  ");  /* ✅ */
+    km_pad(step, 20);
+    km_add(" ");
+    km_pad(value, 18);
+    km_add(" %s\n", cs ? km_codeset_name(cs) : "-");
+}
+
+/* Code point below 0x10000 to UTF-8, returns the byte count */
+static ULONG km_cp_to_utf8(ULONG cp, char *out)
+{
+    if (cp < 0x80)  { out[0] = (char)cp; return 1; }
+    if (cp < 0x800) {
+        out[0] = (char)(0xC0 | (cp >> 6));
+        out[1] = (char)(0x80 | (cp & 0x3F));
+        return 2;
+    }
+    out[0] = (char)(0xE0 | ((cp >> 12) & 0x0F));
+    out[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
+    out[2] = (char)(0x80 | (cp & 0x3F));
+    return 3;
+}
+
+/* A name given by the system (keymap name, locale language, ENV: text):
+ * 8-bit, ISO-8859-1 on AmigaOS 3 ("T\xfcrk\xe7e" keymap), to UTF-8 for the
+ * page. Kept as is if already valid UTF-8 (ASCII, AROS). */
+static void km_sys_to_utf8(const char *in, char *out, ULONG max)
+{
+    ULONG n = 0;
+    if (is_valid_utf8(in, (LONG)strlen(in))) {
+        strncpy(out, in, max - 1);
+        out[max - 1] = 0;
+        return;
+    }
+    for (; *in; in++) {
+        char  u[4];
+        ULONG ul, i, cp = (unsigned char)*in;
+        if (cp >= 0x80) {
+            cp = EgEnc_ByteToUnicode(EG_ENC_LATIN1, (UBYTE)cp);
+            if (cp < 0xA0) cp = '?';  /* C1 control */
+        }
+        ul = km_cp_to_utf8(cp, u);
+        if (n + ul >= max) break;
+        for (i = 0; i < ul; i++) out[n++] = u[i];
+    }
+    out[n] = 0;
+}
+
+BOOL Action_FileAboutKeymap(struct App *ctx)
+{
+    static const char aboutKey[] = EG_TABKEY_ABOUTKEYMAP;
+    struct KmcDetectInfo kdi;
+    /* the kdi strings in UTF-8, up to 2 bytes per character */
+    char  envCodeSetText[2 * KMC_INFO_NAMELEN];
+    char  keymapName[2 * KMC_INFO_NAMELEN];
+    char  localeLanguage[2 * KMC_INFO_NAMELEN];
+    char  envCharsetText[2 * KMC_INFO_NAMELEN];
+    ULONG editorCode = UTED_VANILLAKEY_LATIN1;
+    ULONG cs;
+    BOOL  haveInfo = FALSE;
+    int   i, row, col;
+
+    if (!ctx || !ctx->textEditorObj) return FALSE;
+
+    for (i = 0; i < ctx->tabCount; i++) {
+        if (ctx->tabContextNames[i] &&
+            strcmp(ctx->tabContextNames[i], aboutKey) == 0)
+        {
+            EgTabs_SwitchTo(i);
+            return TRUE;
+        }
+    }
+
+    memset(&kdi, 0, sizeof(kdi));
+    kdi.kdi_StructSize = sizeof(kdi);
+    /* development builds of the V1 library may lack the last function:
+     * 10 vectors (4 standard + 6) need a negative size of 60 */
+    if (KeymapCodesBase && KeymapCodesBase->lib_NegSize >= 60) {
+        KMC_GetKeymapCodeSetInfo(NULL, &kdi);
+        haveInfo = TRUE;
+        km_sys_to_utf8(kdi.kdi_EnvCodeSetText,  envCodeSetText,  sizeof(envCodeSetText));
+        km_sys_to_utf8(kdi.kdi_KeymapName,      keymapName,      sizeof(keymapName));
+        km_sys_to_utf8(kdi.kdi_LocaleLanguage,  localeLanguage,  sizeof(localeLanguage));
+        km_sys_to_utf8(kdi.kdi_EnvCharsetText,  envCharsetText,  sizeof(envCharsetText));
+    }
+    GetAttr(UTED_VanillaKeyAnsiCode, ctx->textEditorObj, &editorCode);
+
+    s_kmLen = 0;
+    s_kmPage[0] = 0;
+
+    km_add("\xe2\x8c\xa8\xef\xb8\x8f  %s  \xe2\x8c\xa8\xef\xb8\x8f\n\n", /* ⌨️ */
+           LOC(MSG_KEYMAP_HEADER));
+    km_add("%s\n", LOC(MSG_KEYMAP_INTRO));
+
+    if (!KeymapCodesBase)
+        km_add("\xe2\x9a\xa0\xef\xb8\x8f %s\n", LOC(MSG_KEYMAP_NOLIBRARY)); /* ⚠️ */
+    else if (!haveInfo)
+        km_add("\xe2\x9a\xa0\xef\xb8\x8f %s\n", LOC(MSG_KEYMAP_OLDLIBRARY));
+
+    if (haveInfo) {
+        const char *v;
+        char buf[2 * KMC_INFO_NAMELEN + 16];
+        char step[64];
+
+        km_add("%s\n\n   ", LOC(MSG_KEYMAP_DETECTION));
+        km_pad(LOC(MSG_KEYMAP_COL_STEP), 20);
+        km_add(" ");
+        km_pad(LOC(MSG_KEYMAP_COL_VALUE), 18);
+        km_add(" %s\n", LOC(MSG_KEYMAP_COL_ENCODING));
+        km_add("   -------------------- ------------------ ------------\n");
+
+        if (!(kdi.kdi_Flags & KMCF_PROCESS))       v = LOC(MSG_KEYMAP_NOTREAD);
+        else if (envCodeSetText[0])                v = envCodeSetText;
+        else                                       v = LOC(MSG_KEYMAP_NOTSET);
+        km_row(kdi.kdi_Method == KMC_METHOD_ENV_CODESET,
+               "1. ENV:KeymapCodeSet", v, kdi.kdi_EnvCodeSet);
+
+        v = (kdi.kdi_Flags & KMCF_KEYMAP_FOUND) ? keymapName : LOC(MSG_KEYMAP_NOTFOUND);
+        snprintf(step, sizeof(step), "2. %s", LOC(MSG_KEYMAP_STEP_NAME));
+        km_row(kdi.kdi_Method == KMC_METHOD_KEYMAP_NAME,
+               step, v, kdi.kdi_KeymapCodeSet);
+
+        if (!(kdi.kdi_Flags & KMCF_LOCALE_OPEN))
+            v = LOC(MSG_KEYMAP_NOLOCALE);
+        else {
+            snprintf(buf, sizeof(buf), "%s %lu",
+                     localeLanguage[0] ? localeLanguage : "?",
+                     (unsigned long)kdi.kdi_LocaleRawCodeSet);
+            v = buf;
+        }
+        snprintf(step, sizeof(step), "3. %s", LOC(MSG_KEYMAP_STEP_LOCALE));
+        km_row(kdi.kdi_Method == KMC_METHOD_LOCALE,
+               step, v, kdi.kdi_LocaleCodeSet);
+
+        if (!(kdi.kdi_Flags & KMCF_PROCESS))       v = LOC(MSG_KEYMAP_NOTREAD);
+        else if (envCharsetText[0])                v = envCharsetText;
+        else                                       v = LOC(MSG_KEYMAP_NOTSET);
+        km_row(kdi.kdi_Method == KMC_METHOD_ENV_CHARSET,
+               "4. ENV:Charset", v, kdi.kdi_EnvCharset);
+
+        snprintf(step, sizeof(step), "5. %s", LOC(MSG_KEYMAP_STEP_DEFAULT));
+        km_row(kdi.kdi_Method == KMC_METHOD_DEFAULT,
+               step, "-", KMC_CODESET_ISO_8859_1);
+
+        if ((kdi.kdi_Flags & KMCF_LOCALE_OPEN) && kdi.kdi_LocaleRawCodeSet == 0)
+            km_add("\n   %s\n", LOC(MSG_KEYMAP_CODESET0));
+        else if (kdi.kdi_LocaleRawCodeSet && !kdi.kdi_LocaleCodeSet)
+        {
+            km_add("\n   ");
+            km_add(LOC(MSG_KEYMAP_CODESETUNKNOWN),
+                   (unsigned long)kdi.kdi_LocaleRawCodeSet);
+            km_add("\n");
+        }
+
+        km_add("\n%s\n\n", LOC(MSG_KEYMAP_RESULT));
+        km_label(LOC(MSG_KEYMAP_KEYMAP));
+        km_add("%s\n", (kdi.kdi_Flags & KMCF_KEYMAP_FOUND) ? keymapName : "?");
+        km_label(LOC(MSG_KEYMAP_COL_ENCODING));
+        km_add("%s (IANA MIB %lu)\n",
+               km_codeset_name(kdi.kdi_CodeSet), (unsigned long)kdi.kdi_CodeSet);
+
+        switch (kdi.kdi_Method) {
+        case KMC_METHOD_DEFAULT:     v = LOC(MSG_KEYMAP_BY_DEFAULT); break;
+        case KMC_METHOD_ENV_CODESET: v = "ENV:KeymapCodeSet";        break;
+        case KMC_METHOD_KEYMAP_NAME: v = LOC(MSG_KEYMAP_BY_NAME);    break;
+        case KMC_METHOD_LOCALE:      v = LOC(MSG_KEYMAP_BY_LOCALE);  break;
+        case KMC_METHOD_ENV_CHARSET: v = "ENV:Charset";              break;
+        default:                     v = "?";                        break;
+        }
+        km_label(LOC(MSG_KEYMAP_DETECTEDBY));
+        km_add("%s\n", v);
+    }
+
+    /* what the editor really uses, set at startup */
+    cs = editorCode;
+    if (cs == UTED_VANILLAKEY_LATIN1) cs = KMC_CODESET_ISO_8859_1;
+    else if (cs == UTED_VANILLAKEY_LATIN2) cs = KMC_CODESET_ISO_8859_2;
+    km_label(LOC(MSG_KEYMAP_EDITORUSES));
+    km_add("%s (IANA MIB %lu)\n", km_codeset_name(cs), (unsigned long)cs);
+    if (haveInfo && cs != kdi.kdi_CodeSet)
+        km_add("  %s\n", LOC(MSG_KEYMAP_CHANGED));
+
+    km_add("\n%s\n\n", LOC(MSG_KEYMAP_LIBRARIES));
+    km_version("keymapcodes.library", KeymapCodesBase);
+    km_version("keymap.library", KeymapBase);
+    km_version("locale.library", (struct Library *)LocaleBase);
+
+    /* the upper half of the charset, as the keys give it */
+    km_add("\n");
+    km_add(LOC(MSG_KEYMAP_CHARACTERS), km_codeset_name(cs));
+    km_add("\n\n");
+    km_add("      0 1 2 3 4 5 6 7 8 9 A B C D E F\n");
+    for (row = 8; row < 16; row++) {
+        km_add("  %X_  ", row);
+        for (col = 0; col < 16; col++) {
+            ULONG b = (ULONG)(row * 16 + col);
+            ULONG cp;
+            char  u[5];
+            ULONG ul;
+
+            if (KeymapCodesBase)              cp = KMC_CodeToUnicode(cs, b);
+            else if (cs == KMC_CODESET_ISO_8859_1) cp = b;
+            else                              cp = 0;
+
+            if (cp < 0xA0)       cp = 0xB7;  /* none, or C1 control */
+            else if (cp == 0xA0) cp = ' ';   /* no-break space */
+            else if (cp == 0xAD) cp = '-';   /* soft hyphen, invisible */
+            ul = km_cp_to_utf8(cp, u);
+            u[ul] = 0;
+            km_add("%s ", u);
+        }
+        km_add("\n");
+    }
+    km_add("\n");
+
+    EgTabs_AddOrSelectTab(aboutKey);
+    SetGdAttrs(ctx->textEditorObj,
+               UTED_CurrentContext, (ULONG)aboutKey,
+               UTED_Text,           (ULONG)s_kmPage,
+               TAG_END);
+    if (CurrentMainWindow)
+        RefreshGList(ctx->textEditorObj, CurrentMainWindow, NULL, 1);
+    SyncVScroller();
+    SyncHScroller();
+    BMainWindow_SetTitleLocS(&app->mainwindow, MSG_WINDOW_TITLE_WITHFILE,
+                             LOC(MSG_KEYMAP_TITLE));
     UpdateStatusBar();
     return TRUE;
 }
@@ -1059,18 +1359,40 @@ static BOOL clipboard_write(const char *text, ULONG len)
     DeleteMsgPort(port);
     return (ior.io_Error == 0);
 }
+/* Read exactly 4 bytes from the clipboard stream (the device advances). */
+static BOOL clip_read4(struct IOClipReq *ior, ULONG *out)
+{
+    ior->io_Data    = (STRPTR)out;
+    ior->io_Length  = 4;
+    ior->io_Command = CMD_READ;
+    DoIO((struct IORequest *)ior);
+    return (ior->io_Actual == 4 && !ior->io_Error);
+}
+
+/* Read to the end of the clip: the device needs it to end the read, even
+ * after an early exit (RKM cbio.c CBReadDone). */
+static void clip_read_done(struct IOClipReq *ior)
+{
+    char buf[256];
+    ior->io_Command = CMD_READ;
+    ior->io_Data    = (STRPTR)buf;
+    ior->io_Length  = sizeof(buf);
+    while (ior->io_Actual)
+        if (DoIO((struct IORequest *)ior)) break;
+}
+
 /* Read raw bytes from the clipboard CHRS chunk.
+ * Same protocol as UniTextEditor class_unitexteditor_clipboard.c: sequential
+ * CMD_READ, no io_Offset seeking, and always read to the end.
  * Returns an AllocVec'd NUL-terminated buffer, or NULL if the clipboard
  * is empty, not IFF FTXT, or on error.  Caller must FreeVec the result.
- * The bytes are returned verbatim — callers interpret the encoding. */
+ * The bytes are returned verbatim - callers interpret the encoding. */
 static char *clipboard_read(void)
 {
     struct MsgPort   *port;
     struct IOClipReq  ior;
-    UBYTE             hdr[8];
-    UBYTE            *body  = NULL;
+    ULONG             id, size;
     char             *result = NULL;
-    ULONG             formSize;
 
     port = CreateMsgPort();
     if (!port) return NULL;
@@ -1084,65 +1406,44 @@ static char *clipboard_read(void)
         return NULL;
     }
 
-    /* Read first 8 bytes: "FORM" + 4-byte big-endian body size */
-    ior.io_Command = CMD_READ;
-    ior.io_Offset  = 0;
-    ior.io_Data    = (STRPTR)hdr;
-    ior.io_Length  = 8;
-    DoIO((struct IORequest *)&ior);
+    ior.io_Offset = 0;
+    ior.io_Error  = 0;
+    ior.io_ClipID = 0;
 
-    if (ior.io_Actual < 8)                                    goto done;
-    if (hdr[0]!='F'||hdr[1]!='O'||hdr[2]!='R'||hdr[3]!='M') goto done;
+    if (!clip_read4(&ior, &id) || id != 0x464F524DUL) goto done; /* FORM */
+    if (!clip_read4(&ior, &size))                      goto done;
+    if (!clip_read4(&ior, &id) || id != 0x46545854UL) goto done; /* FTXT */
 
-    formSize = ((ULONG)hdr[4]<<24)|((ULONG)hdr[5]<<16)|
-               ((ULONG)hdr[6]<<8) |(ULONG)hdr[7];
+    for (;;) {
+        ULONG chunkId, chunkSize, padded;
+        if (!clip_read4(&ior, &chunkId))   break;
+        if (!clip_read4(&ior, &chunkSize)) break;
+        if (chunkSize > 4UL * 1024UL * 1024UL) break;
+        padded = (chunkSize + 1) & ~1UL;
 
-    if (formSize < 4 || formSize > 4UL*1024UL*1024UL)         goto done;
-
-    body = (UBYTE *)AllocVec(formSize, MEMF_ANY);
-    if (!body)                                                 goto done;
-
-    /* Read body (FTXT type + chunks) */
-    ior.io_Command = CMD_READ;
-    ior.io_Offset  = 8;
-    ior.io_Data    = (STRPTR)body;
-    ior.io_Length  = formSize;
-    DoIO((struct IORequest *)&ior);
-
-    if (ior.io_Actual < 4)                                      goto done;
-    if (body[0]!='F'||body[1]!='T'||body[2]!='X'||body[3]!='T') goto done;
-
-    /* Linear scan for the first CHRS chunk */
-    {
-        ULONG pos    = 4;
-        ULONG actual = ior.io_Actual;
-
-        while (pos + 8 <= actual) {
-            ULONG cid = ((ULONG)body[pos  ]<<24)|((ULONG)body[pos+1]<<16)|
-                        ((ULONG)body[pos+2]<< 8)|(ULONG)body[pos+3];
-            ULONG csz = ((ULONG)body[pos+4]<<24)|((ULONG)body[pos+5]<<16)|
-                        ((ULONG)body[pos+6]<< 8)|(ULONG)body[pos+7];
-            pos += 8;
-
-            if (cid == 0x43485253UL) { /* 'CHRS' */
-                ULONG avail = (actual > pos) ? (actual - pos) : 0;
-                ULONG len   = (csz < avail) ? csz : avail;
-                if (len > 0) {
-                    result = (char *)AllocVec(len + 1, MEMF_ANY);
-                    if (result) {
-                        CopyMem(&body[pos], result, len);
-                        result[len] = '\0';
-                    }
+        if (chunkId == 0x43485253UL && chunkSize > 0) { /* CHRS */
+            /* room for the pad byte too, then the NUL replaces it */
+            result = (char *)AllocVec(padded + 1, MEMF_ANY);
+            if (result) {
+                ior.io_Data    = (STRPTR)result;
+                ior.io_Length  = padded;
+                ior.io_Command = CMD_READ;
+                DoIO((struct IORequest *)&ior);
+                if (ior.io_Actual >= chunkSize) {
+                    result[chunkSize] = '\0';
+                } else {
+                    FreeVec(result);
+                    result = NULL;
                 }
-                break;
             }
-
-            pos += (csz + 1) & ~1UL; /* advance past chunk, even-padded */
+            break;
         }
+        /* skip another chunk: the device only reads forward */
+        ior.io_Offset += padded;
     }
 
 done:
-    if (body) FreeVec(body);
+    clip_read_done(&ior);
     CloseDevice((struct IORequest *)&ior);
     DeleteMsgPort(port);
     return result;
@@ -1180,11 +1481,12 @@ static unsigned int utf8_decode_one(const char **pp, const char *end)
     return cp;
 }
 
-/* Convert UTF-8 → ISO 8859-1 (Latin-1).
- * Code points > 0xFF become \xNN\xNN... (one \xNN per UTF-8 source byte).
+/* Convert UTF-8 to a legacy single-byte encoding (EG_ENC_xxx).
+ * Code points not in the encoding become \xNN\xNN... (one \xNN per UTF-8
+ * source byte), so nothing is lost.
  * Returns AllocVec'd NUL-terminated string; caller FreeVec's.
  * *outLen set to byte count (excluding NUL). */
-static char *utf8_to_latin1(const char *src, ULONG srcLen, ULONG *outLen)
+static char *utf8_to_legacy(const char *src, ULONG srcLen, int encoding, ULONG *outLen)
 {
     static const char hex[] = "0123456789ABCDEF";
     char       *out;
@@ -1198,65 +1500,17 @@ static char *utf8_to_latin1(const char *src, ULONG srcLen, ULONG *outLen)
     while (p < end) {
         const char  *p_start = p;
         unsigned int cp = utf8_decode_one(&p, end);
-        if (cp <= 0xFF) {
-            out[n++] = (char)(unsigned char)cp;
+        ULONG        b  = (cp < 0x80) ? cp : EgEnc_UnicodeToByte(encoding, cp);
+        if (b != 0 || cp == 0) {
+            out[n++] = (char)(unsigned char)b;
         } else {
             const char *q;
             for (q = p_start; q < p; q++) {
-                unsigned char b = (unsigned char)*q;
+                unsigned char c = (unsigned char)*q;
                 out[n++] = '\\';
                 out[n++] = 'x';
-                out[n++] = hex[b >> 4];
-                out[n++] = hex[b & 0xF];
-            }
-        }
-    }
-    out[n] = '\0';
-    if (outLen) *outLen = n;
-    return out;
-}
-
-/* Convert UTF-8 → ISO 8859-2 (Latin-2).
- * Code points not representable in Latin-2 become \xNN\xNN... (one \xNN per UTF-8 source byte).
- * Returns AllocVec'd NUL-terminated string; caller FreeVec's.
- * *outLen set to byte count (excluding NUL). */
-static char *utf8_to_latin2(const char *src, ULONG srcLen, ULONG *outLen)
-{
-    static const char hex[] = "0123456789ABCDEF";
-    char       *out;
-    const char *p   = src;
-    const char *end = src + srcLen;
-    ULONG       n   = 0;
-    int         k;
-
-    out = (char *)AllocVec(4 * srcLen + 1, MEMF_ANY); /* worst case 4:1 (\xNN per byte) */
-    if (!out) return NULL;
-
-    while (p < end) {
-        const char  *p_start = p;
-        unsigned int cp = utf8_decode_one(&p, end);
-        if (cp < 0x80) {
-            out[n++] = (char)(unsigned char)cp;
-        } else {
-            /* Reverse-lookup in latin2_unicode table (entries 0x80..0xFF) */
-            int found = -1;
-            for (k = 0; k < 128; k++) {
-                if (latin2_unicode[k] == (unsigned short)cp) {
-                    found = k + 0x80;
-                    break;
-                }
-            }
-            if (found >= 0) {
-                out[n++] = (char)(unsigned char)found;
-            } else {
-                const char *q;
-                for (q = p_start; q < p; q++) {
-                    unsigned char b = (unsigned char)*q;
-                    out[n++] = '\\';
-                    out[n++] = 'x';
-                    out[n++] = hex[b >> 4];
-                    out[n++] = hex[b & 0xF];
-                }
+                out[n++] = hex[c >> 4];
+                out[n++] = hex[c & 0xF];
             }
         }
     }
@@ -1266,13 +1520,13 @@ static char *utf8_to_latin2(const char *src, ULONG srcLen, ULONG *outLen)
 }
 
 /* =========================================================================
- * Save Latin-1 / Latin-2 helper
+ * Save legacy encodings helper
  * =========================================================================
  */
 
 /* Converts the editor's current text from UTF-8 to the target single-byte
  * encoding and writes it to an already-known path (no ASL requester).
- * encoding 1 -> ISO 8859-1 (Latin-1), encoding 2 -> ISO 8859-2 (Latin-2).
+ * encoding: EG_ENC_xxx, a legacy one.
  * Shared by save_encoded() (path from a fresh requester) and Action_FileSave
  * (path already known from the tab's context). */
 static BOOL save_encoded_to_path(struct App *ctx, const char *path, int encoding)
@@ -1288,9 +1542,7 @@ static BOOL save_encoded_to_path(struct App *ctx, const char *path, int encoding
     text = (char *)textPtr;
     if (!text) return FALSE;
 
-    conv = (encoding == 2)
-        ? utf8_to_latin2(text, (ULONG)strlen(text), &convLen)
-        : utf8_to_latin1(text, (ULONG)strlen(text), &convLen);
+    conv = utf8_to_legacy(text, (ULONG)strlen(text), encoding, &convLen);
 
     FreeVec(text);
 
@@ -1337,15 +1589,16 @@ static BOOL save_encoded_to_path(struct App *ctx, const char *path, int encoding
 }
 
 /* Ask for a file via ASL, then write via save_encoded_to_path().
- * This is the "Save As ISO Latin-1/2..." menu action. */
-static BOOL save_encoded(struct App *ctx, ULONG titleMsgID, int encoding)
+ * This is the "Save Legacy" submenu action. */
+static BOOL save_encoded(struct App *ctx, int encoding)
 {
     char *path;
     BOOL  ok;
 
     if (!ctx || !ctx->textEditorObj) return FALSE;
 
-    path = asl_request_file(CurrentMainWindow, LOC(titleMsgID), TRUE);
+    path = asl_request_file(CurrentMainWindow,
+                            legacy_title(MSG_FILE_SAVE_LEGACY, encoding), TRUE);
     if (!path) return FALSE;
 
     ok = save_encoded_to_path(ctx, path, encoding);
@@ -1353,15 +1606,12 @@ static BOOL save_encoded(struct App *ctx, ULONG titleMsgID, int encoding)
     return ok;
 }
 
-BOOL Action_FileSaveLatin1(struct App *ctx)
-{
-    return save_encoded(ctx, MSG_FILE_SAVE_LATIN1, 1);
-}
-
-BOOL Action_FileSaveLatin2(struct App *ctx)
-{
-    return save_encoded(ctx, MSG_FILE_SAVE_LATIN2, 2);
-}
+BOOL Action_FileSaveLatin1(struct App *ctx)    { return save_encoded(ctx, EG_ENC_LATIN1); }
+BOOL Action_FileSaveLatin2(struct App *ctx)    { return save_encoded(ctx, EG_ENC_LATIN2); }
+BOOL Action_FileSaveGreek(struct App *ctx)     { return save_encoded(ctx, EG_ENC_GREEK); }
+BOOL Action_FileSaveTurkish(struct App *ctx)   { return save_encoded(ctx, EG_ENC_TURKISH); }
+BOOL Action_FileSaveAmiga1251(struct App *ctx) { return save_encoded(ctx, EG_ENC_AMIGA1251); }
+BOOL Action_FileSaveWin1251(struct App *ctx)   { return save_encoded(ctx, EG_ENC_WIN1251); }
 
 /* -------------------------------------------------------------------------
  * Action: Save – write to the tab's existing file path/encoding with no
@@ -1391,11 +1641,10 @@ BOOL Action_FileSave(struct App *ctx)
     if (!pathCopy) return FALSE;
     strcpy(pathCopy, ctxPath);
 
-    switch (ctx->tabEncoding[idx]) {
-        case 1:  ok = save_encoded_to_path(ctx, pathCopy, 1); break;
-        case 2:  ok = save_encoded_to_path(ctx, pathCopy, 2); break;
-        default: ok = save_utf8_to_path(ctx, pathCopy);       break;
-    }
+    if (EgEnc_IsLegacy(ctx->tabEncoding[idx]))
+        ok = save_encoded_to_path(ctx, pathCopy, ctx->tabEncoding[idx]);
+    else
+        ok = save_utf8_to_path(ctx, pathCopy);
 
     FreeVec(pathCopy);
     return ok;
@@ -1509,7 +1758,9 @@ BOOL Action_EditCopy(struct App *ctx)
     return TRUE;
 }
 
-BOOL Action_EditCopyLatin1(struct App *ctx)
+/* Copy the selection converted to a legacy encoding (EG_ENC_xxx).
+ * Characters not in the encoding become \xNN, as when saving. */
+static BOOL copy_encoded(struct App *ctx, int encoding)
 {
     Object *editor = GetActiveUTEDEditor();
     char      *selText = NULL;
@@ -1522,7 +1773,7 @@ BOOL Action_EditCopyLatin1(struct App *ctx)
     GetAttr(UTED_GetSelectedText, editor, (ULONG *)&selText);
     if (!selText) return FALSE;
 
-    conv = utf8_to_latin1(selText, (ULONG)strlen(selText), &convLen);
+    conv = utf8_to_legacy(selText, (ULONG)strlen(selText), encoding, &convLen);
     FreeVec(selText);
     if (!conv) return FALSE;
 
@@ -1531,27 +1782,12 @@ BOOL Action_EditCopyLatin1(struct App *ctx)
     return ok;
 }
 
-BOOL Action_EditCopyLatin2(struct App *ctx)
-{
-    Object *editor = GetActiveUTEDEditor();
-    char      *selText = NULL;
-    char      *conv;
-    ULONG      convLen = 0;
-    BOOL       ok;
-
-    if (!ctx || !editor) return FALSE;
-
-    GetAttr(UTED_GetSelectedText,editor, (ULONG *)&selText);
-    if (!selText) return FALSE;
-
-    conv = utf8_to_latin2(selText, (ULONG)strlen(selText), &convLen);
-    FreeVec(selText);
-    if (!conv) return FALSE;
-
-    ok = clipboard_write(conv, convLen);
-    FreeVec(conv);
-    return ok;
-}
+BOOL Action_EditCopyLatin1(struct App *ctx)    { return copy_encoded(ctx, EG_ENC_LATIN1); }
+BOOL Action_EditCopyLatin2(struct App *ctx)    { return copy_encoded(ctx, EG_ENC_LATIN2); }
+BOOL Action_EditCopyGreek(struct App *ctx)     { return copy_encoded(ctx, EG_ENC_GREEK); }
+BOOL Action_EditCopyTurkish(struct App *ctx)   { return copy_encoded(ctx, EG_ENC_TURKISH); }
+BOOL Action_EditCopyAmiga1251(struct App *ctx) { return copy_encoded(ctx, EG_ENC_AMIGA1251); }
+BOOL Action_EditCopyWin1251(struct App *ctx)   { return copy_encoded(ctx, EG_ENC_WIN1251); }
 
 BOOL Action_EditPaste(struct App *ctx)
 {
@@ -1570,7 +1806,8 @@ BOOL Action_EditPaste(struct App *ctx)
     return TRUE;
 }
 
-BOOL Action_EditPasteLatin1(struct App *ctx)
+/* Paste the clipboard text read as a legacy encoding (EG_ENC_xxx). */
+static BOOL paste_encoded(struct App *ctx, int encoding)
 {
     Object *editor = GetActiveUTEDEditor();
     char      *raw;
@@ -1581,53 +1818,28 @@ BOOL Action_EditPasteLatin1(struct App *ctx)
     raw = clipboard_read();
     if (!raw) return FALSE;
 
-    utf8 = convert_to_utf8(raw, (LONG)strlen(raw), 1);
+    utf8 = convert_to_utf8(raw, (LONG)strlen(raw), encoding);
     FreeVec(raw);
     if (!utf8) return FALSE;
 
-        if(editor == app->textEditorObj)
-        {
-    SetGdAttrs(editor, UTED_InsertText, (ULONG)utf8, TAG_END);
-        } else if(app->searchBox.window)
-        {   /* those for the search box */
-    SetGadgetAttrs(editor,app->searchBox.window,NULL,
-            UTED_InsertText, (ULONG)utf8, TAG_END
-            );
-        }
+    if (editor == app->textEditorObj) {
+        SetGdAttrs(editor, UTED_InsertText, (ULONG)utf8, TAG_END);
+    } else if (app->searchBox.window) {
+        /* those for the search box */
+        SetGadgetAttrs(editor, app->searchBox.window, NULL,
+                       UTED_InsertText, (ULONG)utf8, TAG_END);
+    }
     FreeVec(utf8);
     UpdateStatusBar();
     return TRUE;
 }
 
-BOOL Action_EditPasteLatin2(struct App *ctx)
-{
-    Object *editor = GetActiveUTEDEditor();
-    char      *raw;
-    char      *utf8;
-
-    if (!ctx || !editor) return FALSE;
-
-    raw = clipboard_read();
-    if (!raw) return FALSE;
-
-    utf8 = convert_to_utf8(raw, (LONG)strlen(raw), 2);
-    FreeVec(raw);
-    if (!utf8) return FALSE;
-
-        if(editor == app->textEditorObj)
-        {
-    SetGdAttrs(editor, UTED_InsertText, (ULONG)utf8, TAG_END);
-        } else if(app->searchBox.window)
-        {   /* those for the search box */
-    SetGadgetAttrs(editor,app->searchBox.window,NULL,
-            UTED_InsertText, (ULONG)utf8, TAG_END
-            );
-        }
-
-    FreeVec(utf8);
-    UpdateStatusBar();
-    return TRUE;
-}
+BOOL Action_EditPasteLatin1(struct App *ctx)    { return paste_encoded(ctx, EG_ENC_LATIN1); }
+BOOL Action_EditPasteLatin2(struct App *ctx)    { return paste_encoded(ctx, EG_ENC_LATIN2); }
+BOOL Action_EditPasteGreek(struct App *ctx)     { return paste_encoded(ctx, EG_ENC_GREEK); }
+BOOL Action_EditPasteTurkish(struct App *ctx)   { return paste_encoded(ctx, EG_ENC_TURKISH); }
+BOOL Action_EditPasteAmiga1251(struct App *ctx) { return paste_encoded(ctx, EG_ENC_AMIGA1251); }
+BOOL Action_EditPasteWin1251(struct App *ctx)   { return paste_encoded(ctx, EG_ENC_WIN1251); }
 
 BOOL Action_EditUndo(struct App *ctx)
 {

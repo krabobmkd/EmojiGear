@@ -39,4 +39,50 @@
  * or a MIB number ("2104"). Example: SetEnv SAVE KeymapCodeSet Amiga-1251 */
 #define KMC_ENV_CODESET "KeymapCodeSet"
 
+/* Environment variable read after the locale (AROS Locale prefs set it). */
+#define KMC_ENV_CHARSET "Charset"
+
+/* kdi_Method: which step of KMC_GetKeymapCodeSet() gave the charset. */
+#define KMC_METHOD_DEFAULT        0 /* nothing found: ISO-8859-1 */
+#define KMC_METHOD_ENV_CODESET    1 /* ENV:KeymapCodeSet */
+#define KMC_METHOD_KEYMAP_NAME    2 /* name of the keymap (keymap.resource) */
+#define KMC_METHOD_LOCALE         3 /* loc_CodeSet of the default locale */
+#define KMC_METHOD_ENV_CHARSET    4 /* ENV:Charset */
+
+/* kdi_Flags */
+#define KMCF_PROCESS      (1UL<<0) /* called from a Process: ENV: was read */
+#define KMCF_KEYMAP_FOUND (1UL<<1) /* the keymap was found, kdi_KeymapName set */
+#define KMCF_LOCALE_OPEN  (1UL<<2) /* the default locale could be opened */
+
+#define KMC_INFO_NAMELEN  32
+
+/* Filled by KMC_GetKeymapCodeSetInfo(). Every step is evaluated, not only
+ * the one that won, so an application can show the whole detection.
+ * Codesets are IANA numbers, 0 where a step gave nothing this library
+ * supports. Strings are NUL-terminated, "" when not available. */
+struct KmcDetectInfo
+{
+    ULONG kdi_StructSize; /* in: sizeof(struct KmcDetectInfo) */
+    ULONG kdi_CodeSet;    /* the result, same as KMC_GetKeymapCodeSet() */
+    ULONG kdi_Method;     /* KMC_METHOD_xxx that gave kdi_CodeSet */
+    ULONG kdi_Flags;      /* KMCF_xxx */
+
+    /* 1. ENV:KeymapCodeSet */
+    char  kdi_EnvCodeSetText[KMC_INFO_NAMELEN];
+    ULONG kdi_EnvCodeSet;
+
+    /* 2. keymap name */
+    char  kdi_KeymapName[KMC_INFO_NAMELEN];
+    ULONG kdi_KeymapCodeSet;
+
+    /* 3. locale */
+    char  kdi_LocaleLanguage[KMC_INFO_NAMELEN]; /* loc_LanguageName */
+    ULONG kdi_LocaleRawCodeSet; /* loc_CodeSet as is, even if unsupported */
+    ULONG kdi_LocaleCodeSet;    /* the same if supported and not 0, else 0 */
+
+    /* 4. ENV:Charset */
+    char  kdi_EnvCharsetText[KMC_INFO_NAMELEN];
+    ULONG kdi_EnvCharset;
+};
+
 #endif /* LIBRARIES_KEYMAPCODES_H */

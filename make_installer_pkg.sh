@@ -11,7 +11,7 @@
 # Default output: ./EmojiGear_pkg  (deleted and recreated each run)
 #
 # The resulting directory can be archived as an LHA for distribution:
-#   cd EmojiGear_pkg && lha a ../EmojiGear_3.1.lha *
+#   cd EmojiGear_pkg && lha a ../EmojiGear7.1.lha *
 #
 
 set -e
@@ -41,9 +41,8 @@ check_file "$BUILD/libutf8rastport/utf8rastport.library"
 check_file "$BUILD/UniButtonGadget/unibutton.gadget"
 check_file "$BUILD/UniTextEditorGadget/unitexteditor.gadget"
 check_file "$BUILD/KClickTabGadget/kclicktab.gadget"
+check_file "$BUILD/KeymapCodes/keymapcodes.library"
 check_file "$BUILD/EmojiGear"
-check_file "$BUILD/MUImojiGear/MUImojiGear"
-check_file "$SCRIPT_DIR/MUImojiGear/MUImojiGear.info"
 check_file "$BUILD/examples/testMUIUniTextEditor"
 check_file "$BUILD/examples/TestUtf8DrawText"
 check_file "$BUILD/examples/testunibutton"
@@ -60,6 +59,39 @@ check_file "$INSTALLER_SRC/Install.info"
 check_file "$INSTALLER_SRC/EmojiGear.guide.info"
 check_file "$INSTALLER_SRC/EmojiGear.readme.info"
 
+# The version in emojigear.h must be the one of the texts of the package
+VERSION=$(sed -n 's/^#define EMOJIGEAR_VERSION "\(.*\)".*/\1/p' "$SRC/emojigear.h")
+check_version() {
+    if ! grep -q "$2" "$1"; then
+        echo "ERROR: version $VERSION (emojigear.h) not found in $1" >&2
+        exit 1
+    fi
+}
+check_version "$INSTALLER_SRC/Install"       "#app-version \"v$VERSION\""
+check_version "$SCRIPT_DIR/EmojiGear.guide"  "VER: EmojiGear.guide $VERSION "
+check_version "$SCRIPT_DIR/EmojiGear.guide"  "EmojiGear v$VERSION@"
+check_version "$SCRIPT_DIR/EmojiGear.readme" "^Version: *$VERSION\$"
+
+# Languages: drawer in catalogs/, and its emoji names. Same as in
+# Installer/Install, English has no catalog.
+LANGUAGES="danish:da dutch:nl french:fr german:de greek:el italian:it norwegian:no
+           polish:pl portuguese:pt russian:ru spanish:es swedish:sv turkish:tr"
+for l in $LANGUAGES; do
+    check_file "$SCRIPT_DIR/EmojiNames/index/${l#*:}.emojidx"
+    check_file "$SCRIPT_DIR/catalogs/${l%:*}/EmojiGear.ct"
+    grep -q "\"${l%:*}\"" "$INSTALLER_SRC/Install" && grep -q "\"${l#*:}.emojidx\"" "$INSTALLER_SRC/Install" || {
+        echo "ERROR: language $l is not in $INSTALLER_SRC/Install" >&2
+        exit 1
+    }
+done
+
+# Up to date catalogs. Stops here if a translation has an error.
+echo "Building catalogs..."
+python3 "$SCRIPT_DIR/catalogs/mkcatalogs.py" >/dev/null || {
+    python3 "$SCRIPT_DIR/catalogs/mkcatalogs.py" | grep -v "same as English" >&2
+    exit 1
+}
+
 # ---------------------------------------------------------------------------
 # (Re)create package directory tree
 # ---------------------------------------------------------------------------
@@ -73,7 +105,8 @@ mkdir -p "$PKG/examples_text"
 # Installer script and icon
 # ---------------------------------------------------------------------------
 echo "Copying installer..."
-cp "$INSTALLER_SRC/Install"      "$PKG/Install"
+# UTF-8 here, but the Amiga needs the accents of LOCALE:Catalogs/ in 8-bit
+iconv -f UTF-8 -t ISO-8859-1 "$INSTALLER_SRC/Install" > "$PKG/Install"
 cp "$INSTALLER_SRC/Install.info" "$PKG/Install.info"
 
 # ---------------------------------------------------------------------------
@@ -85,6 +118,7 @@ cp "$BUILD/libutf8rastport/utf8rastport.library"    "$PKG/bin/utf8rastport.libra
 cp "$BUILD/UniButtonGadget/unibutton.gadget"        "$PKG/bin/unibutton.gadget"
 cp "$BUILD/UniTextEditorGadget/unitexteditor.gadget" "$PKG/bin/unitexteditor.gadget"
 cp "$BUILD/KClickTabGadget/kclicktab.gadget"        "$PKG/bin/kclicktab.gadget"
+cp "$BUILD/KeymapCodes/keymapcodes.library"         "$PKG/bin/keymapcodes.library"
 
 # ---------------------------------------------------------------------------
 # Application binaries and icons
@@ -93,10 +127,6 @@ echo "Copying EmojiGear binary and icons..."
 cp "$BUILD/EmojiGear"     "$PKG/bin/EmojiGear"
 cp "$SRC/EmojiGearL.info" "$PKG/bin/EmojiGearL.info"
 cp "$SRC/EmojiGearH.info" "$PKG/bin/EmojiGearH.info"
-
-echo "Copying MUImojiGear binary and icon..."
-cp "$BUILD/MUImojiGear/MUImojiGear"      "$PKG/bin/MUImojiGear"
-cp "$SCRIPT_DIR/MUImojiGear/MUImojiGear.info" "$PKG/bin/MUImojiGear.info"
 
 # ---------------------------------------------------------------------------
 # Documentation
@@ -117,13 +147,19 @@ for ttf in "$FONTS_SRC"/*.ttf "$FONTS_SRC"/*.otf; do
 done
 
 # ---------------------------------------------------------------------------
-# Emoji name indexes, one per language (go to LOCALE:EmojiNames, or to
-# <dest>/locale/EmojiNames if there is no LOCALE:)
+# Languages. The installer copies the chosen ones: catalogs to
+# LOCALE:Catalogs/<native name>, emoji names to LOCALE:EmojiNames. The drawers
+# have English names here: accents don't survive in an LHA made on Linux.
 # ---------------------------------------------------------------------------
-echo "Copying emoji name indexes..."
+echo "Copying catalogs and emoji name indexes..."
 mkdir -p "$PKG/locale/EmojiNames"
-cp "$SCRIPT_DIR/EmojiNames/index"/*.emojidx      "$PKG/locale/EmojiNames/"
+cp "$SCRIPT_DIR/EmojiNames/index/en.emojidx"     "$PKG/locale/EmojiNames/"
 cp "$SCRIPT_DIR/EmojiNames/LICENSE-UNICODE.txt" "$PKG/locale/EmojiNames/"
+for l in $LANGUAGES; do
+    mkdir -p "$PKG/catalogs/${l%:*}"
+    cp "$SCRIPT_DIR/catalogs/${l%:*}/EmojiGear.catalog"   "$PKG/catalogs/${l%:*}/"
+    cp "$SCRIPT_DIR/EmojiNames/index/${l#*:}.emojidx" "$PKG/locale/EmojiNames/"
+done
 
 # ---------------------------------------------------------------------------
 # Example text files (skip Amiga-FS metadata *.uaem sidecar files)
@@ -178,4 +214,4 @@ echo "Contents:"
 find "$PKG" -not -type d | sort | sed "s|$PKG/||"
 echo ""
 echo "To create an LHA archive:"
-echo "  cd \"$PKG\" && lha a ../EmojiGear_3.1.lha *"
+echo "  cd \"$PKG\" && lha a ../EmojiGear$VERSION.lha *"

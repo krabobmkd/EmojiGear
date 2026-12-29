@@ -1,0 +1,415 @@
+## version $VER: EmojiGear.catalog 7.1 (29.12.2026)
+## language türkçe
+## codeset 12
+; Turkish translation of EmojiGear. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Window titles ----
+MSG_WINDOW_TITLE
+EmojiGear - Unicode Metin Düzenleyici
+MSG_WINDOW_TITLE_WITHFILE
+EmojiGear - %s
+MSG_WINDOW_SUBTITLE
+Unicode Metin Düzenleyici v%s
+MSG_ABOUT_TITLE
+EmojiGear Hakkında
+MSG_KEYMAP_TITLE
+Klavye Düzeni Hakkında
+;
+; ---- Menu Project ----
+MSG_MENU_PROJECT
+Proje
+MSG_FILE_NEW
+Yeni
+MSG_FILE_LOAD_UTF8
+UTF-8 Metin Aç...
+MSG_FILE_LOAD_LEGACY
+Kodlama ile Aç
+MSG_OPEN_RECENT
+Son Dosyalar
+MSG_FILE_CLOSE
+Kapat
+MSG_FILE_SAVE
+Kaydet
+MSG_FILE_SAVE_ALL
+Tümünü Kaydet
+MSG_FILE_SAVE_UTF8
+UTF-8 Metin Olarak Kaydet...
+MSG_FILE_SAVE_ESCAPED
+UTF-8'i Kaçışlı ASCII Olarak Kaydet...
+MSG_FILE_SAVE_LEGACY
+Kodlama ile Kaydet
+MSG_FILE_ABOUT
+EmojiGear Hakkında...
+MSG_FILE_ABOUT_KEYMAP
+Klavye Düzeni Hakkında...
+MSG_MENU_QUIT
+Çık
+;
+; ---- 8-bit encodings ----
+MSG_ENC_LATIN1
+ISO-8859-1 Latin-1 (en,fr,de,es)
+MSG_ENC_LATIN2
+ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+MSG_ENC_GREEK
+ISO-8859-7 Yunanca (el)
+MSG_ENC_TURKISH
+ISO-8859-9 Latin-5 Türkçe (tr)
+MSG_ENC_AMIGA1251
+Amiga-1251 Kiril (ru)
+MSG_ENC_WIN1251
+Windows-1251 Kiril (ru,uk,be,bg)
+MSG_ENCSHORT_GREEK
+Yunanca
+MSG_ENCSHORT_TURKISH
+Türkçe
+;
+; ---- Menu Edit ----
+MSG_MENU_EDIT
+Düzen
+MSG_EDIT_CUT
+Kes
+MSG_EDIT_COPY
+UTF-8 Olarak Kopyala
+MSG_EDIT_COPY_LEGACY
+Kodlama ile Kopyala
+MSG_EDIT_PASTE
+UTF-8 Olarak Yapıştır
+MSG_EDIT_PASTE_LEGACY
+Kodlama ile Yapıştır
+MSG_EDIT_UNDO
+Geri Al
+MSG_EDIT_REDO
+Yinele
+MSG_EDIT_EMOJIBOX
+Emoji Kutusu...
+MSG_EDIT_EMOJISEARCH
+Emoji Arama
+;
+; ---- Menu Navigate ----
+MSG_MENU_NAVIGATE
+Gezinti
+MSG_NAV_FIND
+Bul...
+MSG_NAV_FINDANDR
+Bul ve Değiştir...
+MSG_NAV_FINDNEXT
+Sonrakini Bul
+MSG_NAV_FINDPREV
+Öncekini Bul
+MSG_NAV_GOTOL
+Satıra Git...
+MSG_NAV_PREVTEXT
+Önceki Metin
+MSG_NAV_NEXTTEXT
+Sonraki Metin
+;
+; ---- Menu Settings ----
+MSG_SETTINGS
+Ayarlar
+MSG_SETTINGS_DOTS
+Ayarlar...
+MSG_FONTSETTINGS_DOTS
+Yazı Tipi Ayarları...
+MSG_SETTINGS_WORDWRAP
+Sözcük Kaydırma
+MSG_SETTINGS_FORCEMONOSPACE
+Sabit Genişliğe Zorla
+MSG_SETTINGS_APPLYANSI
+ANSI Kodlarını Göster
+MSG_SETTINGS_ANSI_UNIX_COLORS
+Unix ANSI Renkleri
+MSG_SETTINGS_DISPLAYUNICODEINFO
+Unicode Bilgisini Göster
+MSG_SETTING_FONTSIZEP
+Metni Büyüt
+MSG_SETTING_FONTSIZEM
+Metni Küçült
+;
+; ---- Requesters ----
+MSG_CLOSE_CONFIRM_TITLE
+EmojiGear - Kapat
+MSG_CLOSE_CONFIRM_BODY
+Bu dosyada kaydedilmemiş değişiklikler var:\n\
+%s\n\
+\n\
+Kapatmadan önce kaydedilsin mi?
+MSG_CLOSE_CONFIRM_GADGETS
+Kaydet|Kaydetme
+MSG_QUIT_CONFIRM_TITLE
+EmojiGear - Çık
+MSG_QUIT_CONFIRM_BODY
+Bir veya daha fazla dosyada kaydedilmemiş değişiklikler var.\n\
+\n\
+Çıkmadan önce tümü kaydedilsin mi?
+MSG_QUIT_CONFIRM_GADGETS
+Tümünü Kaydet|Kaydetmeden Çık
+MSG_FILE_EXTERNAL_CHANGE_TITLE
+EmojiGear - Dosya Değişti
+MSG_FILE_EXTERNAL_CHANGE_BODY
+Bu dosya başka bir program tarafından değiştirildi:\n\
+%s\n\
+\n\
+Yeniden yüklensin mi? Bu sekmedeki kaydedilmemiş değişiklikler kaybolacak.
+MSG_FILE_EXTERNAL_CHANGE_GADGETS
+Yeniden Yükle|Vazgeç
+MSG_GOTOL_TITLE
+Satıra Git
+MSG_GOTOL_PROMPT
+Satır numarası (1-%lu):
+MSG_GOTOL_OK
+Tamam
+MSG_GOTOL_CANCEL
+Vazgeç
+;
+; ---- Status bar, tabs ----
+MSG_STATUS_READY
+Hazır
+MSG_STATUS_MODIFIED
+Değiştirildi
+MSG_STATUS_SAVED
+Kaydedildi: %s
+MSG_STATUS_SAVE_FAILED
+Kaydedilemedi: %s
+MSG_STATUS_SAVE_ALL_NONE
+Kaydedilecek bir şey yok
+MSG_STATUS_SAVE_ALL_DONE
+%ld/%ld dosya kaydedildi
+MSG_STATUS_POSITION
+ Satır %lu, Sütun %lu  |  %lu satır
+MSG_ERROR_NOMEMORY
+Bellek yetersiz
+MSG_ERROR_OPENFILE
+Dosya açılamıyor
+MSG_ERROR_SAVEFILE
+Dosya kaydedilemiyor
+MSG_ERROR_MENU
+Menü oluşturulamadı
+MSG_TAB_NEW_FILE
+Yeni Dosya
+;
+; ---- Search & Replace window ----
+MSG_SEARCH_LABEL
+Bul:
+MSG_REPLACE_LABEL
+Değiştir:
+MSG_SEARCH_ERASE
+X
+MSG_SEARCH_FIND_NEXT
+Sonraki
+MSG_SEARCH_FIND_PREV
+Önceki
+MSG_SEARCH_REPLACE
+Değiştir
+MSG_SEARCH_REPLACE_ALL
+Tümünü Değiştir
+MSG_SEARCH_CASE_SENS
+Büyük/küçük harf duyarlı
+MSG_SEARCH_CLOSE
+Kapat
+;
+; ---- Settings window ----
+MSG_SETTINGS_EDITORDISPLAY
+Düzenleyici görünümü:
+MSG_SETTINGS_EDITORBGCOLOR
+Arka Plan Rengi
+MSG_SETTINGS_EDITORPENCOLOR
+Metin Rengi
+MSG_SETTINGS_TABSPACES
+Sekme Başına Boşluk
+MSG_SETTINGS_VISUALIZETABS
+Sekmeleri Göster
+MSG_SETTINGS_TABSARESPACES
+Tab tuşu boşluk ekler
+MSG_SETTINGS_EMOJISEARCH
+Emoji arama
+MSG_SETTINGS_EMOJISEARCH_ENGLISH
+İngilizce de ara
+;
+; ---- Font Settings window ----
+MSG_FONTSETTINGS
+Yazı Tipi Ayarları
+MSG_FONTSETTINGS_ANTIALIAS
+Mümkünse kenar yumuşatma
+MSG_FONTSETTINGS_EMOJIQUALITY
+Emoji kalitesi
+MSG_FONTSETTINGS_EMOJIQ_LOW
+Düşük
+MSG_FONTSETTINGS_EMOJIQ_SCALING
+Daha iyi ölçekleme
+MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+Daha iyi + tam karıştırma
+MSG_FONTSETTINGS_OPTIONS_GROUP
+Seçenekler
+MSG_FONTSETTINGS_FONTS_GROUP
+Yazı Tipleri
+MSG_FONTSETTINGS_PRIMARY
+Ana Yazı Tipi:
+MSG_FONTSETTINGS_FALLBACK1
+Yedek Yazı Tipi 1:
+MSG_FONTSETTINGS_FALLBACK2
+Yedek Yazı Tipi 2:
+MSG_FONTSETTINGS_FALLBACK3
+Yedek Yazı Tipi 3:
+MSG_FONTSETTINGS_EMOJIFONT
+Emoji Yazı Tipi:
+MSG_FONTSETTINGS_PRESETS_GROUP
+Hazır Ayarlar
+MSG_FONTSETTINGS_PRESET_LOW
+Basit, 2 renk
+MSG_FONTSETTINGS_PRESET_HQ
+Yüksek Kalite
+MSG_FONTSETTINGS_PRESET_MONO
+Yüksek Kalite, Sabit
+;
+; ---- Emoji Box window ----
+MSG_EMOJIBOX_TITLE
+Emoji Kutusu
+MSG_EMOJIBOX_SET
+Küme:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Popüler Emojiler
+MSG_EMOJISET_URBAN
+Şehir Emojileri
+MSG_EMOJISET_NATURE
+Doğa Emojileri
+MSG_EMOJISET_SYMBOLS
+Simgeler
+MSG_EMOJISET_SPORTS
+Spor
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Mutfak
+MSG_EMOJISET_CULTURE
+Kültür
+MSG_EMOJISET_YEAREVENTS
+Yılın Bayramları
+MSG_EMOJISET_BUSINESS
+Ofis
+MSG_EMOJISET_ANIMALS
+Hayvanlar
+MSG_EMOJISET_DIACRITICS
+Aksanlı Harfler
+MSG_ANSI_GROUP
+ANSI Kaçış Kodları
+MSG_ANSI_BOLD
+Kalın
+MSG_ANSI_ITALIC
+İtalik
+MSG_ANSI_UNDERLINE
+Altı Çizili
+MSG_ANSI_INVERSE
+Ters
+MSG_ANSI_BLUE
+Mavi
+MSG_ANSI_RED
+Kırmızı
+MSG_ANSI_GREEN
+Yeşil
+MSG_ANSI_YELLOW
+Sarı
+MSG_ANSI_WHITE
+Beyaz
+MSG_ANSI_BLACK
+Siyah
+MSG_ANSI_NORMAL
+Normal
+;
+; ---- "About EmojiGear" page, in UTF-8 in the catalog ----
+MSG_ABOUT_POEM
+  Sonunda, Amiga'nın kadim ekranında,\n\
+  her dilden sözler çiçek açtı yan yana.\n\
+  Bir Unicode düzenleyici — işte sonunda burada —\n\
+  her harf, her emoji yerini buldu orada. 🌷\n
+MSG_ABOUT_SUBTITLE
+AmigaOS 3 için Unicode UTF-8 Metin Düzenleyici
+MSG_ABOUT_CREDITS
+  Yazan  : Krb\n\
+  Lisans : paket GPL, uygulama ve kitaplıklar v5.2'den beri LGPL\n\
+\n\
+  Açık kökler üzerine kuruldu, bahar esintisi kadar özgür:\n
+MSG_ABOUT_FONTS
+ Bu yazı tipleri uygulamayla birlikte kurulur, başkalarını da ekleyebilirsiniz:\n
+MSG_ABOUT_TOOTGLYPHS
+eksik karakterler şuralardan seçilip birleştirildi:
+MSG_ABOUT_SOURCES
+Kaynak kodu burada çiçek açıyor:
+MSG_ABOUT_ISSUES
+Hatalarınızı ve dileklerinizi buraya ekin:
+MSG_ABOUT_FOOTER
+Sözleriniz Amiga esintisinde sonsuza dek uçsun.
+;
+; ---- "About keymap" page, in UTF-8 in the catalog ----
+MSG_KEYMAP_HEADER
+Klavye Düzeni Hakkında
+MSG_KEYMAP_INTRO
+AmigaOS 3'te geçerli klavye düzeninin (keymap) metin kodlamasını veren\n\
+resmi bir işlev yoktur, bu yüzden EmojiGear onu keymapcodes.library ile\n\
+belirler. OS3.2'den beri kurulum disklerindeki Rusça, Yunanca, Türkçe,\n\
+Lehçe ve Slovence keymap'ler için keymap adından (keymap.resource),\n\
+diğerleri için locale karakter kümesinden bulunabilir. AROS'ta bunu\n\
+Charset ortam değişkeni (ENV:Charset) verir; keymapcodes.library, varsa\n\
+onu diğer sistemlerde de okur. ENV:KeymapCodeSet her sistemde kodlamayı\n\
+zorunlu kılar, örneğin:\n\
+    SetEnv SAVE KeymapCodeSet Amiga-1251\n\
+Özel bir kodlamanız ve keymap'iniz varsa kendi keymapcodes.library\n\
+dosyanızı uyarlayabilirsiniz (kaynaklar EmojiGear'ın KeymapCodes/ dizininde).\n
+MSG_KEYMAP_NOLIBRARY
+keymapcodes.library kurulu değil: tuşlar ISO-8859-1 (Latin-1)\n\
+   olarak okunuyor. Diğer keymap'ler için LIBS: dizinine kurun.\n
+MSG_KEYMAP_OLDLIBRARY
+Bu keymapcodes.library, kodlamayı nasıl belirlediğini bildirmek için\n\
+   çok eski. Bu EmojiGear ile gelen sürümü kurun.\n
+MSG_KEYMAP_DETECTION
+Belirleme, sırayla, ilk yanıt geçerlidir:
+MSG_KEYMAP_COL_STEP
+Adım
+MSG_KEYMAP_COL_VALUE
+Değer
+MSG_KEYMAP_COL_ENCODING
+Kodlama
+MSG_KEYMAP_NOTREAD
+(okunmadı)
+MSG_KEYMAP_NOTSET
+(ayarlanmamış)
+MSG_KEYMAP_NOTFOUND
+(bulunamadı)
+MSG_KEYMAP_NOLOCALE
+(locale yok)
+MSG_KEYMAP_STEP_NAME
+Keymap adı
+MSG_KEYMAP_STEP_LOCALE
+Locale CodeSet
+MSG_KEYMAP_STEP_DEFAULT
+Varsayılan
+MSG_KEYMAP_CODESET0
+Locale CodeSet 0, ayarlanmamış demektir (OS3.2 öncesi, AROS).
+MSG_KEYMAP_CODESETUNKNOWN
+Locale CodeSet %lu, keymapcodes.library tarafından desteklenmiyor.
+MSG_KEYMAP_RESULT
+Sonuç:
+MSG_KEYMAP_KEYMAP
+Keymap
+MSG_KEYMAP_DETECTEDBY
+Belirleyen
+MSG_KEYMAP_BY_DEFAULT
+varsayılan, bir şey bulunamadı
+MSG_KEYMAP_BY_NAME
+keymap adı
+MSG_KEYMAP_BY_LOCALE
+locale CodeSet
+MSG_KEYMAP_EDITORUSES
+Düzenleyicinin kodu
+MSG_KEYMAP_CHANGED
+(başlangıçta belirlendi: keymap veya locale o zamandan beri değişti)
+MSG_KEYMAP_LIBRARIES
+Kitaplıklar:
+MSG_KEYMAP_NOTOPENED
+açılmadı
+MSG_KEYMAP_UNSUPPORTED
+desteklenmiyor
+MSG_KEYMAP_CHARACTERS
+%s karakterleri, bayt 0x80-0xFF (· = yok veya denetim):

@@ -1,18 +1,25 @@
 ; EmojiGear Installer Script
 ; For use with the standard Amiga 'Installer' tool (v43+).
 ;
+; THIS FILE IS IN UTF-8: make_installer_pkg.sh converts it to ISO-8859-1 for the
+; package, because of the accents of the LOCALE:Catalogs/ drawers.
+; The strings are kept short: Installers before 45.3 have small text buffers.
+;
 ; Always installs:
 ;   - utf8rastport.library  -> Libs:
+;   - keymapcodes.library   -> Libs:
 ;   - unitexteditor.gadget  -> SYS:Classes/Gadgets/
 ;   - unibutton.gadget      -> SYS:Classes/Gadgets/
 ;   - kclicktab.gadget      -> SYS:Classes/Gadgets/
 ;   - 6 TrueType/OpenType fonts -> Fonts:
+;   - EmojiGear             (requires AmigaOS 3.9 or 3.2)
+;   - English emoji names   -> LOCALE:EmojiNames/
 ;
 ; Optional (user selects):
-;   - EmojiGear             (requires AmigaOS 3.9 or 3.2)
-;     with emoji name indexes -> LOCALE:EmojiNames/
-;     (or <dest>/locale/EmojiNames/ if there is no LOCALE:)
-;   - MUImojiGear           (AmigaOS 3.0-3.9 compatible, requires MUI 3.8+)
+;   - languages, for each one:
+;       catalog             -> LOCALE:Catalogs/<language>/
+;       emoji names         -> LOCALE:EmojiNames/
+;     (or <dest>/Catalogs/ and <dest>/locale/ if there is no LOCALE:)
 ;   - example text files    -> <dest>/examples_text/
 ;   - SDK
 ;
@@ -21,15 +28,10 @@
 (set #app-version "v7.1")
 (set #app-default "Work:")
 
-; Library/gadget versions we are shipping
-(set #urp-ver   (+ (* 4 65536) 3))   ; utf8rastport.library  v7.0
-(set #uted-ver  (+ (* 4 65536) 3))   ; unitexteditor.gadget  v6.1
-(set #ubtn-ver  (+ (* 4 65536) 3))   ; unibutton.gadget      v6.1
-
 ; ---------------------------------------------------------------------------
 ; Quit warning -- shown before anything else.  utf8rastport.library and the
 ; gadget classes are shared, cached AmigaOS resources: if any copy of
-; EmojiGear, MUImojiGear, or another app using them is still running, the
+; EmojiGear, or another app using them is still running, the
 ; new files will be copied to disk but the OLD code will stay resident and
 ; keep being used until every opener has quit (and even then a stray
 ; delayed-expunge copy can survive an "Avail Flush").  A double-clicked,
@@ -39,67 +41,16 @@
 ; ---------------------------------------------------------------------------
 (message
     (cat
+        "Welcome to the " #app-name " " #app-version " installer!\n\n"
         "Before installing, please make sure to QUIT:\n\n"
         "  * EmojiGear\n"
-        "  * MUImojiGear\n"
         "  * any other application using\n"
         "    utf8rastport.library, unitexteditor.gadget,\n"
-        "    unibutton.gadget or kclicktab.gadget\n\n"
+        "    unibutton.gadget or kclicktab.gadget\n"
+        "    (FriendSh3ep, MUImojiGear...)\n\n"
         "Click Proceed once everything above is closed."
     )
     (all)
-)
-
-; ---------------------------------------------------------------------------
-; Welcome
-; ---------------------------------------------------------------------------
-(message
-    (cat
-        "Welcome to the " #app-name " " #app-version " installer!\n\n"
-        "This package brings full Unicode and Emoji rendering to your\n"
-        "Amiga, powered by FreeType 2.  Two applications are included:\n\n"
-        "  EmojiGear     -- requires AmigaOS 3.9 or 3.2\n"
-        "  MUImojiGear   -- compatible with AmigaOS 3.0 to 3.9\n"
-        "                   (requires MUI 3.8 or later)\n\n"
-        "The shared components will always be installed.\n\n"
-        "Click Proceed to choose what to install."
-    )
-    (all)
-)
-
-; ---------------------------------------------------------------------------
-; Choose which applications to install
-; (askoptions returns a bitmask: bit 0 = EmojiGear, bit 1 = MUImojiGear)
-; ---------------------------------------------------------------------------
-(set #install-apps
-    (askoptions
-        (prompt
-            (cat
-                "Which applications would you like to install?\n\n"
-                "The shared library and gadgets are always installed\n"
-                "regardless of your choice here."
-            )
-        )
-        (help
-            (cat
-                "EmojiGear:\n"
-                "  The full-featured editor with multi-file tab support,\n"
-                "  Find & Replace, and all settings.\n"
-                "  Requires AmigaOS 3.9 or 3.2 (3.2 recommended).\n\n"
-                "MUImojiGear:\n"
-                "  A MUI-based variant that runs on AmigaOS 3.0 to 3.9.\n"
-                "  Requires MUI 3.8 or later.\n"
-                "  Note: may cause instability at quit on OS 3.9 due to a\n"
-                "  known layers.library bug fixed only in OS 3.2.\n\n"
-                "You may install both at the same time."
-            )
-        )
-        (choices
-            "EmojiGear  (requires AmigaOS 3.9 or 3.2)"
-            "MUImojiGear  (AmigaOS 3.0-3.9, requires MUI 3.8+)"
-        )
-        (default 3)
-    )
 )
 
 ; ---------------------------------------------------------------------------
@@ -123,126 +74,138 @@
 
 (set #dest (tackon #parent #app-name))
 
+; ---------------------------------------------------------------------------
+; Choose the languages.
+;
+; The three lists below (package drawer, LOCALE:Catalogs/ drawer, emoji names)
+; and the choices are in the same order: choice N is bit N of #languages.
+; English is not there: its texts are in the program, its emoji names are
+; always installed.
+; ---------------------------------------------------------------------------
+
+; The language of the system is checked by default.  @language can be
+; "deutsch" or "deutsch.language", so only the start is compared, and before
+; the first accent.
+(set #languages-default 0)
+(set #n 0)
+(while
+    (set #pattern
+        (select #n
+            "(dansk|danish)#?"
+            "(nederl|dutch)#?"
+            "(fran|french)#?"
+            "(deutsch|german)#?"
+            "(greek|ellin)#?"
+            "italian#?"
+            "(norsk|norweg)#?"
+            "(polski|polish)#?"
+            "portug#?"
+            "russian#?"
+            "(espa|spanish)#?"
+            "(svensk|swedish)#?"
+            "(t?rk|turk)#?"
+            ""
+        )
+    )
+    (
+        (if (patmatch #pattern @language)
+            (set #languages-default (shiftleft 1 #n))
+        )
+        (set #n (+ #n 1))
+    )
+)
+
+(set #languages
+    (askoptions
+        (prompt
+            (cat
+                "Which languages would you like to install?\n"
+                "English is always there."
+            )
+        )
+        (help
+            (cat
+                "For each language, this installs the translation of\n"
+                "EmojiGear, and the emoji names used by the emoji\n"
+                "search field.\n\n"
+                "EmojiGear uses the first one of your preferred languages,\n"
+                "as set in Locale preferences.\n\n"
+                "The language of your system is already checked."
+            )
+        )
+        (choices
+            "Danish"
+            "Dutch"
+            "French"
+            "German"
+            "Greek"
+            "Italian"
+            "Norwegian"
+            "Polish"
+            "Portuguese"
+            "Russian"
+            "Spanish"
+            "Swedish"
+            "Turkish"
+        )
+        (default #languages-default)
+    )
+)
+
 (complete 5)
 
 ; ---------------------------------------------------------------------------
 ; Install utf8rastport.library -> Libs:
 ; ---------------------------------------------------------------------------
-(set #urp-installed (getversion "Libs:utf8rastport.library"))
-
-; -- VERSION GATE (disabled for v5.2: always install) -------------------------
-; To re-enable version checking, remove the unconditional block below and
-; uncomment the if block:
-;(if (>= #urp-installed #urp-ver)
-;    (
-;        (message
-;            (cat
-;                "utf8rastport.library v"
-;                (/ #urp-installed 65536)
-;                " is already installed and is at least as recent as\n"
-;                "the one included here.  Skipping -- your version wins!\n"
-;            )
-;        )
-;    )
-;    (
-;        (working "Installing utf8rastport.library to Libs: ...")
-;        (copyfiles
-;            (source "bin/utf8rastport.library")
-;            (dest "Libs:")
-;        )
-;    )
-;)
 (working "Installing utf8rastport.library to Libs: ...")
 (copyfiles
     (source "bin/utf8rastport.library")
     (dest "Libs:")
 )
-; -- end version gate ----------------------------------------------------------
 
 (complete 20)
 
 ; ---------------------------------------------------------------------------
-; Install unitexteditor.gadget -> SYS:Classes/Gadgets/
+; Install keymapcodes.library -> Libs:
 ; ---------------------------------------------------------------------------
-(set #uted-dest "SYS:Classes/Gadgets/")
-(set #uted-installed (getversion (tackon #uted-dest "unitexteditor.gadget")))
+(working "Installing keymapcodes.library to Libs: ...")
+(copyfiles
+    (source "bin/keymapcodes.library")
+    (dest "Libs:")
+)
 
-; -- VERSION GATE (disabled for v5.2: always install) -------------------------
-; To re-enable version checking, remove the unconditional block below and
-; uncomment the if block:
-;(if (>= #uted-installed #uted-ver)
-;    (
-;        (message
-;            (cat
-;                "unitexteditor.gadget v"
-;                (/ #uted-installed 65536)
-;                " is already installed and is at least as recent.\n"
-;                "Skipping -- steady on!"
-;            )
-;        )
-;    )
-;    (
-;        (working "Installing unitexteditor.gadget to SYS:Classes/Gadgets/ ...")
-;        (makedir #uted-dest)
-;        (copyfiles
-;            (source "bin/unitexteditor.gadget")
-;            (dest #uted-dest)
-;        )
-;    )
-;)
-(working "Installing unitexteditor.gadget to SYS:Classes/Gadgets/ ...")
-(makedir #uted-dest)
+(complete 25)
+
+; ---------------------------------------------------------------------------
+; Install unitexteditor.gadget -> SYS:Classes/Gadgets
+; ---------------------------------------------------------------------------
+(working "Installing unitexteditor.gadget to SYS:Classes/Gadgets ...")
+(makedir "SYS:Classes/Gadgets")
 (copyfiles
     (source "bin/unitexteditor.gadget")
-    (dest #uted-dest)
+    (dest "SYS:Classes/Gadgets")
 )
-; -- end version gate ----------------------------------------------------------
 
 (complete 35)
 
 ; ---------------------------------------------------------------------------
-; Install unibutton.gadget -> SYS:Classes/Gadgets/
+; Install unibutton.gadget -> SYS:Classes/Gadgets
 ; ---------------------------------------------------------------------------
-(set #ubtn-installed (getversion (tackon #uted-dest "unibutton.gadget")))
-
-; -- VERSION GATE (disabled for v5.2: always install) -------------------------
-; To re-enable version checking, remove the unconditional block below and
-; uncomment the if block:
-;(if (>= #ubtn-installed #ubtn-ver)
-;    (
-;        (message
-;            (cat
-;                "unibutton.gadget v"
-;                (/ #ubtn-installed 65536)
-;                " is already installed and is at least as recent.\n"
-;                "Skipping!"
-;            )
-;        )
-;    )
-;    (
-;        (working "Installing unibutton.gadget to SYS:Classes/Gadgets/ ...")
-;        (copyfiles
-;            (source "bin/unibutton.gadget")
-;            (dest #uted-dest)
-;        )
-;    )
-;)
-(working "Installing unibutton.gadget to SYS:Classes/Gadgets/ ...")
+(working "Installing unibutton.gadget to SYS:Classes/Gadgets ...")
 (copyfiles
     (source "bin/unibutton.gadget")
-    (dest #uted-dest)
+    (dest "SYS:Classes/Gadgets")
 )
-; -- end version gate ----------------------------------------------------------
 
 (complete 42)
 
 ; ---------------------------------------------------------------------------
-; Install kclicktab.gadget -> SYS:Classes/Gadgets/  (EmojiGear needs it)
+; Install kclicktab.gadget -> SYS:Classes/Gadgets
 ; ---------------------------------------------------------------------------
-(working "Installing kclicktab.gadget to SYS:Classes/Gadgets/ ...")
+(working "Installing kclicktab.gadget to SYS:Classes/Gadgets ...")
 (copyfiles
     (source "bin/kclicktab.gadget")
-    (dest #uted-dest)
+    (dest "SYS:Classes/Gadgets")
 )
 
 (complete 50)
@@ -280,7 +243,7 @@
 (complete 60)
 
 ; ---------------------------------------------------------------------------
-; Create destination drawer and install selected applications
+; Create destination drawer, install EmojiGear and its documentation
 ; ---------------------------------------------------------------------------
 (working (cat "Creating " #dest " ..."))
 (makedir #dest)
@@ -296,41 +259,118 @@
     (dest #dest)
 )
 
-; --- EmojiGear (bit 0) ------------------------------------------------------
-(if (BITAND #install-apps 1)
-    (
-        (working "Copying EmojiGear ...")
-        (copyfiles
-            (source "bin/EmojiGear")
-            (dest #dest)
-        )
+(working "Copying EmojiGear ...")
+(copyfiles
+    (source "bin/EmojiGear")
+    (dest #dest)
+)
 
-        ; Emoji names, for the emoji search field
-        (if (= (getassign "LOCALE" "a") "")
-            (
-                (makedir (tackon #dest "locale"))
-                (set #names-dest (tackon #dest "locale/EmojiNames"))
-            )
-            (set #names-dest "LOCALE:EmojiNames")
-        )
-        (working (cat "Copying emoji names to " #names-dest " ..."))
-        (makedir #names-dest)
-        (copyfiles
-            (source "locale/EmojiNames")
-            (dest #names-dest)
-            (all)
-        )
+(complete 68)
+
+; ---------------------------------------------------------------------------
+; Languages: catalogs and emoji names.
+; Without LOCALE:, they go to the drawer of the program, where locale.library
+; and EmojiGear also look for them.
+; ---------------------------------------------------------------------------
+(if (= (getassign "LOCALE" "a") "")
+    (
+        (set #catalogs-dest (tackon #dest "Catalogs"))
+        (makedir (tackon #dest "locale"))
+        (set #names-dest (tackon #dest "locale/EmojiNames"))
+    )
+    (
+        (set #catalogs-dest "LOCALE:Catalogs")
+        (set #names-dest "LOCALE:EmojiNames")
     )
 )
 
-; --- MUImojiGear (bit 1) ----------------------------------------------------
-(if (BITAND #install-apps 2)
-    (
-        (working "Copying MUImojiGear ...")
-        (copyfiles
-            (source "bin/MUImojiGear")
-            (dest #dest)
+; English names are used for all languages
+(working (cat "Copying emoji names to " #names-dest " ..."))
+(makedir #names-dest)
+(copyfiles
+    (source "locale/EmojiNames/en.emojidx")
+    (dest #names-dest)
+)
+(copyfiles
+    (source "locale/EmojiNames/LICENSE-UNICODE.txt")
+    (dest #names-dest)
+)
+
+(if #languages
+    (makedir #catalogs-dest)
+)
+(set #n 0)
+(while
+    (set #language
+        (select #n
+            "danish"
+            "dutch"
+            "french"
+            "german"
+            "greek"
+            "italian"
+            "norwegian"
+            "polish"
+            "portuguese"
+            "russian"
+            "spanish"
+            "swedish"
+            "turkish"
+            ""
         )
+    )
+    (
+        (if (BITAND #languages (shiftleft 1 #n))
+            (
+                (set #catalog-dest
+                    (tackon #catalogs-dest
+                        (select #n
+                            "dansk"
+                            "nederlands"
+                            "français"
+                            "deutsch"
+                            "greek"
+                            "italiano"
+                            "norsk"
+                            "polski"
+                            "português"
+                            "russian"
+                            "español"
+                            "svenska"
+                            "türkçe"
+                        )
+                    )
+                )
+                (set #names-file
+                    (select #n
+                        "da.emojidx"
+                        "nl.emojidx"
+                        "fr.emojidx"
+                        "de.emojidx"
+                        "el.emojidx"
+                        "it.emojidx"
+                        "no.emojidx"
+                        "pl.emojidx"
+                        "pt.emojidx"
+                        "ru.emojidx"
+                        "es.emojidx"
+                        "sv.emojidx"
+                        "tr.emojidx"
+                    )
+                )
+                (working (cat "Installing language: " #language " ..."))
+                (makedir #catalog-dest)
+                (copyfiles
+                    (source (tackon (tackon "catalogs" #language) "EmojiGear.catalog"))
+                    (dest #catalog-dest)
+                )
+                (copyfiles
+                    (source (tackon "locale/EmojiNames" #names-file))
+                    (dest #names-dest)
+                )
+            )
+        )
+        (set #n (+ #n 1))
     )
 )
 
@@ -387,7 +427,7 @@
                 "Would you like to install the EmojiGear SDK?\n\n"
                 "The SDK contains everything you need to build your own\n"
                 "applications using utf8rastport.library, unitexteditor.gadget,\n"
-                "unibutton.gadget and kclicktab.gadget:\n\n"
+                "unibutton.gadget, kclicktab.gadget and keymapcodes.library:\n\n"
                 "  include/  -- C header files\n"
                 "  clib/     -- function prototypes\n"
                 "  inline/   -- GCC inline stubs\n"
@@ -452,104 +492,85 @@
 ; whole icon file -- image AND tooltypes -- with the chosen preset's
 ; defaults, so it must not happen silently.
 ; ---------------------------------------------------------------------------
-(if (BITAND #install-apps 1)
+(set #do-install-icon 1)
+
+(if (exists (tackon #dest "EmojiGear.info"))
     (
-        (set #do-install-icon 1)
-
-        (if (exists (tackon #dest "EmojiGear.info"))
-            (
-                (set #do-install-icon
-                    (askbool
-                        (prompt
-                            (cat
-                                "There is a nicer icon in this version, but\n"
-                                "installing it would replace your settings\n"
-                                "(the icon's tooltypes).\n\n"
-                                "Install new icon?"
-                            )
-                        )
-                        (help
-                            (cat
-                                "Your existing EmojiGear.info stores your current\n"
-                                "settings (fonts, colours, word wrap, etc.) as\n"
-                                "tooltypes.  Installing the new icon replaces the\n"
-                                "whole icon file, including those tooltypes, with\n"
-                                "the chosen preset's defaults.\n\n"
-                                "Choose No to keep your current icon and settings\n"
-                                "exactly as they are -- you can always adjust\n"
-                                "settings later from EmojiGear's Settings and\n"
-                                "Font Settings menus."
-                            )
-                        )
-                        (default 0)
+        (set #do-install-icon
+            (askbool
+                (prompt
+                    (cat
+                        "There is a nicer icon in this version, but\n"
+                        "installing it would replace your settings\n"
+                        "(the icon's tooltypes).\n\n"
+                        "Install new icon?"
                     )
                 )
-            )
-        )
-
-        (if (= #do-install-icon 1)
-            (
-                (set #icon-choice
-                    (askchoice
-                        (prompt
-                            (cat
-                                "Which EmojiGear icon would you like to install?\n\n"
-                                "The icon stores the default display settings in its\n"
-                                "tooltypes.  You can adjust everything later from\n"
-                                "EmojiGear's Settings and Font Settings menus."
-                            )
-                        )
-                        (help
-                            (cat
-                                "Low-end (2 colours):\n"
-                                "  Monochrome rendering, no antialiasing.\n"
-                                "  Best for OCS/ECS machines or low-colour screens.\n\n"
-                                "High Quality:\n"
-                                "  Antialiased fonts, colour Emoji support.\n"
-                                "  Recommended for AGA and RTG (Picasso, CyberGfx).\n"
-                            )
-                        )
-                        (choices
-                            "Low-end (2 colours) -- OCS/ECS friendly"
-                            "High Quality -- AGA / RTG recommended"
-                        )
-                        (default 1)
+                (help
+                    (cat
+                        "Your existing EmojiGear.info stores your current\n"
+                        "settings (fonts, colours, word wrap, etc.) as\n"
+                        "tooltypes.  Installing the new icon replaces the\n"
+                        "whole icon file, including those tooltypes, with\n"
+                        "the chosen preset's defaults.\n\n"
+                        "Choose No to keep your current icon and settings\n"
+                        "exactly as they are -- you can always adjust\n"
+                        "settings later from EmojiGear's Settings and\n"
+                        "Font Settings menus."
                     )
                 )
-
-                (if (= #icon-choice 0)
-                    (
-                        (working "Installing EmojiGear icon (low-colour settings) ...")
-                        (copyfiles
-                            (source "bin/EmojiGearL.info")
-                            (dest #dest)
-                            (newname "EmojiGear.info")
-                        )
-                    )
-                    (
-                        (working "Installing EmojiGear icon (high-quality settings) ...")
-                        (copyfiles
-                            (source "bin/EmojiGearH.info")
-                            (dest #dest)
-                            (newname "EmojiGear.info")
-                        )
-                    )
-                )
+                (default 0)
             )
         )
     )
 )
 
-; ---------------------------------------------------------------------------
-; MUImojiGear icon (skipped if already exists)
-; ---------------------------------------------------------------------------
-(if (BITAND #install-apps 2)
-    (if (not (exists (tackon #dest "MUImojiGear.info")))
-        (
-            (working "Installing MUImojiGear icon ...")
-            (copyfiles
-                (source "bin/MUImojiGear.info")
-                (dest #dest)
+(if (= #do-install-icon 1)
+    (
+        (set #icon-choice
+            (askchoice
+                (prompt
+                    (cat
+                        "Which EmojiGear icon would you like to install?\n\n"
+                        "The icon stores the default display settings in its\n"
+                        "tooltypes.  You can adjust everything later from\n"
+                        "EmojiGear's Settings and Font Settings menus."
+                    )
+                )
+                (help
+                    (cat
+                        "Low-end (2 colours):\n"
+                        "  Monochrome rendering, no antialiasing.\n"
+                        "  Best for OCS/ECS machines or low-colour screens.\n\n"
+                        "High Quality:\n"
+                        "  Antialiased fonts, colour Emoji support.\n"
+                        "  Recommended for AGA and RTG (Picasso, CyberGfx).\n"
+                    )
+                )
+                (choices
+                    "Low-end (2 colours) -- OCS/ECS friendly"
+                    "High Quality -- AGA / RTG recommended"
+                )
+                (default 1)
+            )
+        )
+
+        (if (= #icon-choice 0)
+            (
+                (working "Installing EmojiGear icon (low-colour settings) ...")
+                (copyfiles
+                    (source "bin/EmojiGearL.info")
+                    (dest #dest)
+                    (newname "EmojiGear.info")
+                )
+            )
+            (
+                (working "Installing EmojiGear icon (high-quality settings) ...")
+                (copyfiles
+                    (source "bin/EmojiGearH.info")
+                    (dest #dest)
+                    (newname "EmojiGear.info")
+                )
             )
         )
     )
@@ -564,11 +585,9 @@
     (cat
         "  * * *  Installation complete!  * * *\n\n"
         "Installed in:  " #dest "\n\n"
-        (if (BITAND #install-apps 1) "  EmojiGear        (requires AmigaOS 3.9 or 3.2)\n" "")
-        (if (BITAND #install-apps 2) "  MUImojiGear      (AmigaOS 3.0-3.9 + MUI)\n" "")
-        "\n"
         "Shared components now available to all applications:\n"
         "  Libs:utf8rastport.library\n"
+        "  Libs:keymapcodes.library\n"
         "  SYS:Classes/Gadgets/unitexteditor.gadget\n"
         "  SYS:Classes/Gadgets/unibutton.gadget\n"
         "  SYS:Classes/Gadgets/kclicktab.gadget\n\n"

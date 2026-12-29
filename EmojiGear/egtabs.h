@@ -1,6 +1,11 @@
 #ifndef EGTABS_H
 #define EGTABS_H
 
+/* Context keys of the two About pages. Not shown: the tab titles are
+ * MSG_ABOUT_TITLE and MSG_KEYMAP_TITLE. */
+#define EG_TABKEY_ABOUT       ":About EmojiGear"
+#define EG_TABKEY_ABOUTKEYMAP ":About keymap"
+
 typedef struct EgTabsAPI {
     void (*FillLabel)(char *buf, ULONG bufsz, const char *key);
     void (*AddOrSelectTab)(const char *contextKey);

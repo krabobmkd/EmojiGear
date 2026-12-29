@@ -1,0 +1,416 @@
+## version $VER: EmojiGear.catalog 7.1 (29.12.2026)
+## language dansk
+## codeset 0
+; Danish translation of EmojiGear. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Window titles ----
+MSG_WINDOW_TITLE
+EmojiGear - Unicode-teksteditor
+MSG_WINDOW_TITLE_WITHFILE
+EmojiGear - %s
+MSG_WINDOW_SUBTITLE
+Unicode-teksteditor v%s
+MSG_ABOUT_TITLE
+Om EmojiGear
+MSG_KEYMAP_TITLE
+Om tastaturlayoutet
+;
+; ---- Menu Project ----
+MSG_MENU_PROJECT
+Projekt
+MSG_FILE_NEW
+Ny
+MSG_FILE_LOAD_UTF8
+Åbn UTF-8-tekst...
+MSG_FILE_LOAD_LEGACY
+Åbn med kodning
+MSG_OPEN_RECENT
+Åbn seneste
+MSG_FILE_CLOSE
+Luk
+MSG_FILE_SAVE
+Gem
+MSG_FILE_SAVE_ALL
+Gem alle
+MSG_FILE_SAVE_UTF8
+Gem som UTF-8-tekst...
+MSG_FILE_SAVE_ESCAPED
+Gem UTF-8 som ASCII med escapekoder...
+MSG_FILE_SAVE_LEGACY
+Gem med kodning
+MSG_FILE_ABOUT
+Om EmojiGear...
+MSG_FILE_ABOUT_KEYMAP
+Om tastaturlayoutet...
+MSG_MENU_QUIT
+Afslut
+;
+; ---- 8-bit encodings ----
+MSG_ENC_LATIN1
+ISO-8859-1 Latin-1 (en,fr,de,es)
+MSG_ENC_LATIN2
+ISO-8859-2 Latin-2 (pl,cs,hu,sl)
+MSG_ENC_GREEK
+ISO-8859-7 Græsk (el)
+MSG_ENC_TURKISH
+ISO-8859-9 Latin-5 Tyrkisk (tr)
+MSG_ENC_AMIGA1251
+Amiga-1251 Kyrillisk (ru)
+MSG_ENC_WIN1251
+Windows-1251 Kyrillisk (ru,uk,be,bg)
+MSG_ENCSHORT_GREEK
+Græsk
+MSG_ENCSHORT_TURKISH
+Tyrkisk
+;
+; ---- Menu Edit ----
+MSG_MENU_EDIT
+Rediger
+MSG_EDIT_CUT
+Klip
+MSG_EDIT_COPY
+Kopier som UTF-8
+MSG_EDIT_COPY_LEGACY
+Kopier med kodning
+MSG_EDIT_PASTE
+Sæt ind som UTF-8
+MSG_EDIT_PASTE_LEGACY
+Sæt ind med kodning
+MSG_EDIT_UNDO
+Fortryd
+MSG_EDIT_REDO
+Gentag
+MSG_EDIT_EMOJIBOX
+Emojiboks...
+MSG_EDIT_EMOJISEARCH
+Emojisøgning
+;
+; ---- Menu Navigate ----
+MSG_MENU_NAVIGATE
+Naviger
+MSG_NAV_FIND
+Søg...
+MSG_NAV_FINDANDR
+Søg og erstat...
+MSG_NAV_FINDNEXT
+Find næste
+MSG_NAV_FINDPREV
+Find forrige
+MSG_NAV_GOTOL
+Gå til linje...
+MSG_NAV_PREVTEXT
+Forrige tekst
+MSG_NAV_NEXTTEXT
+Næste tekst
+;
+; ---- Menu Settings ----
+MSG_SETTINGS
+Indstillinger
+MSG_SETTINGS_DOTS
+Indstillinger...
+MSG_FONTSETTINGS_DOTS
+Skrifttypeindstillinger...
+MSG_SETTINGS_WORDWRAP
+Automatisk ombrydning
+MSG_SETTINGS_FORCEMONOSPACE
+Gennemtving fast tegnbredde
+MSG_SETTINGS_APPLYANSI
+Vis ANSI-sekvenser
+MSG_SETTINGS_ANSI_UNIX_COLORS
+ANSI-farver som i Unix
+MSG_SETTINGS_DISPLAYUNICODEINFO
+Vis Unicode-oplysninger
+MSG_SETTING_FONTSIZEP
+Større tekst
+MSG_SETTING_FONTSIZEM
+Mindre tekst
+;
+; ---- Requesters ----
+MSG_CLOSE_CONFIRM_TITLE
+EmojiGear - Luk
+MSG_CLOSE_CONFIRM_BODY
+Denne fil har ændringer, der ikke er gemt:\n\
+%s\n\
+\n\
+Gem før lukning?
+MSG_CLOSE_CONFIRM_GADGETS
+Gem|Gem ikke
+MSG_QUIT_CONFIRM_TITLE
+EmojiGear - Afslut
+MSG_QUIT_CONFIRM_BODY
+En eller flere filer har ændringer, der ikke er gemt.\n\
+\n\
+Gem dem alle før afslutning?
+MSG_QUIT_CONFIRM_GADGETS
+Gem alle|Afslut uden at gemme
+MSG_FILE_EXTERNAL_CHANGE_TITLE
+EmojiGear - Filen er ændret
+MSG_FILE_EXTERNAL_CHANGE_BODY
+Denne fil er blevet ændret af et andet program:\n\
+%s\n\
+\n\
+Indlæs den igen? Ændringer i dette faneblad, der ikke er gemt, går tabt.
+MSG_FILE_EXTERNAL_CHANGE_GADGETS
+Indlæs igen|Annuller
+MSG_GOTOL_TITLE
+Gå til linje
+MSG_GOTOL_PROMPT
+Angiv linjenummer (1-%lu):
+MSG_GOTOL_OK
+OK
+MSG_GOTOL_CANCEL
+Annuller
+;
+; ---- Status bar, tabs ----
+MSG_STATUS_READY
+Klar
+MSG_STATUS_MODIFIED
+Ændret
+MSG_STATUS_SAVED
+Gemt: %s
+MSG_STATUS_SAVE_FAILED
+Kunne ikke gemme: %s
+MSG_STATUS_SAVE_ALL_NONE
+Intet at gemme
+MSG_STATUS_SAVE_ALL_DONE
+%ld/%ld fil(er) gemt
+MSG_STATUS_POSITION
+ Linje %lu, Kol %lu  |  %lu linjer
+MSG_ERROR_NOMEMORY
+Ikke mere hukommelse
+MSG_ERROR_OPENFILE
+Kan ikke åbne filen
+MSG_ERROR_SAVEFILE
+Kan ikke gemme filen
+MSG_ERROR_MENU
+Menuen kunne ikke oprettes
+MSG_TAB_NEW_FILE
+Ny fil
+;
+; ---- Search & Replace window ----
+MSG_SEARCH_LABEL
+Søg:
+MSG_REPLACE_LABEL
+Erstat:
+MSG_SEARCH_ERASE
+X
+MSG_SEARCH_FIND_NEXT
+Find næste
+MSG_SEARCH_FIND_PREV
+Find forrige
+MSG_SEARCH_REPLACE
+Erstat
+MSG_SEARCH_REPLACE_ALL
+Erstat alle
+MSG_SEARCH_CASE_SENS
+Forskel på store/små
+MSG_SEARCH_CLOSE
+Luk
+;
+; ---- Settings window ----
+MSG_SETTINGS_EDITORDISPLAY
+Editorens udseende:
+MSG_SETTINGS_EDITORBGCOLOR
+Baggrundsfarve
+MSG_SETTINGS_EDITORPENCOLOR
+Tekstfarve
+MSG_SETTINGS_TABSPACES
+Mellemrum pr. tabulator
+MSG_SETTINGS_VISUALIZETABS
+Vis tabulatorer
+MSG_SETTINGS_TABSARESPACES
+Tab indsætter mellemrum
+MSG_SETTINGS_EMOJISEARCH
+Emojisøgning
+MSG_SETTINGS_EMOJISEARCH_ENGLISH
+Søg også på engelsk
+;
+; ---- Font Settings window ----
+MSG_FONTSETTINGS
+Skrifttypeindstillinger
+MSG_FONTSETTINGS_ANTIALIAS
+Kantudjævning når muligt
+MSG_FONTSETTINGS_EMOJIQUALITY
+Emojikvalitet
+MSG_FONTSETTINGS_EMOJIQ_LOW
+Lav
+MSG_FONTSETTINGS_EMOJIQ_SCALING
+Bedre skalering
+MSG_FONTSETTINGS_EMOJIQ_FULLBLEND
+Bedre + fuld blanding
+MSG_FONTSETTINGS_OPTIONS_GROUP
+Valgmuligheder
+MSG_FONTSETTINGS_FONTS_GROUP
+Skrifttyper
+MSG_FONTSETTINGS_PRIMARY
+Primær skrifttype:
+MSG_FONTSETTINGS_FALLBACK1
+Reserveskrifttype 1:
+MSG_FONTSETTINGS_FALLBACK2
+Reserveskrifttype 2:
+MSG_FONTSETTINGS_FALLBACK3
+Reserveskrifttype 3:
+MSG_FONTSETTINGS_EMOJIFONT
+Emojiskrifttype:
+MSG_FONTSETTINGS_PRESETS_GROUP
+Forvalg
+MSG_FONTSETTINGS_PRESET_LOW
+Enkel, 2 farver
+MSG_FONTSETTINGS_PRESET_HQ
+Høj kvalitet
+MSG_FONTSETTINGS_PRESET_MONO
+Høj kvalitet, fast bredde
+;
+; ---- Emoji Box window ----
+MSG_EMOJIBOX_TITLE
+Emojiboks
+MSG_EMOJIBOX_SET
+Sæt:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Populære emojier
+MSG_EMOJISET_URBAN
+Byemojier
+MSG_EMOJISET_NATURE
+Naturemojier
+MSG_EMOJISET_SYMBOLS
+Symboler
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Madlavning
+MSG_EMOJISET_CULTURE
+Kultur
+MSG_EMOJISET_YEAREVENTS
+Årets højtider
+MSG_EMOJISET_BUSINESS
+Kontor
+MSG_EMOJISET_ANIMALS
+Dyr
+MSG_EMOJISET_DIACRITICS
+Diakritiske tegn
+MSG_ANSI_GROUP
+ANSI-escapesekvenser
+MSG_ANSI_BOLD
+Fed
+MSG_ANSI_ITALIC
+Kursiv
+MSG_ANSI_UNDERLINE
+Understreget
+MSG_ANSI_INVERSE
+Omvendt
+MSG_ANSI_BLUE
+Blå
+MSG_ANSI_RED
+Rød
+MSG_ANSI_GREEN
+Grøn
+MSG_ANSI_YELLOW
+Gul
+MSG_ANSI_WHITE
+Hvid
+MSG_ANSI_BLACK
+Sort
+MSG_ANSI_NORMAL
+Normal
+;
+; ---- "About EmojiGear" page, in UTF-8 in the catalog ----
+MSG_ABOUT_POEM
+  Endelig, på Amigaens ældgamle skærm,\n\
+  blomstrer ord på alle sprog, så levende og nær.\n\
+  En Unicode-editor — endelig er den her —\n\
+  hvor hver en emoji står, så alle kan se den dér. 🌷\n
+MSG_ABOUT_SUBTITLE
+Unicode UTF-8-teksteditor til AmigaOS 3
+MSG_ABOUT_CREDITS
+  Forfatter : Krb\n\
+  Licens    : pakken er GPL, programmet og bibliotekerne LGPL siden v5.2\n\
+\n\
+  Bygget på åbne rødder, frit som forårets brise:\n
+MSG_ABOUT_FONTS
+ Disse skrifttyper installeres med programmet, du kan tilføje andre:\n
+MSG_ABOUT_TOOTGLYPHS
+manglende tegn, udvalgt og samlet fra:
+MSG_ABOUT_SOURCES
+Kildekoden blomstrer her:
+MSG_ABOUT_ISSUES
+Plant dine fejl og ønsker her:
+MSG_ABOUT_FOOTER
+Må dine ord for evigt flyve i Amigaens brise.
+;
+; ---- "About keymap" page, in UTF-8 in the catalog ----
+MSG_KEYMAP_HEADER
+Om tastaturlayoutet
+MSG_KEYMAP_INTRO
+På AmigaOS 3 giver ingen officiel funktion tekstkodningen for det\n\
+aktuelle tastaturlayout (keymap), så EmojiGear finder den med\n\
+keymapcodes.library. Siden OS3.2 kan den udledes af navnet på keymappet\n\
+(keymap.resource) for de russiske, græske, tyrkiske, polske og\n\
+slovenske keymaps på installationsdiskene, ellers af tegnsættet i\n\
+locale. På AROS gives den af miljøvariablen Charset (ENV:Charset);\n\
+keymapcodes.library læser den også på de andre systemer, hvis den\n\
+findes. ENV:KeymapCodeSet gennemtvinger kodningen på alle systemer, for\n\
+eksempel:\n\
+    SetEnv SAVE KeymapCodeSet Amiga-1251\n\
+Har du en særlig kodning og et særligt keymap, kan du tilpasse dit eget\n\
+keymapcodes.library (kildekode i KeymapCodes/ i EmojiGear).\n
+MSG_KEYMAP_NOLIBRARY
+keymapcodes.library er ikke installeret: tasterne læses som\n\
+   ISO-8859-1 (Latin-1). Installer det i LIBS: til andre keymaps.\n
+MSG_KEYMAP_OLDLIBRARY
+Dette keymapcodes.library er for gammelt til at vise, hvordan det\n\
+   finder kodningen. Installer det, der hører til dette EmojiGear.\n
+MSG_KEYMAP_DETECTION
+Genkendelse, i rækkefølge, det første svar gælder:
+MSG_KEYMAP_COL_STEP
+Trin
+MSG_KEYMAP_COL_VALUE
+Værdi
+MSG_KEYMAP_COL_ENCODING
+Kodning
+MSG_KEYMAP_NOTREAD
+(ikke læst)
+MSG_KEYMAP_NOTSET
+(ikke sat)
+MSG_KEYMAP_NOTFOUND
+(ikke fundet)
+MSG_KEYMAP_NOLOCALE
+(ingen locale)
+MSG_KEYMAP_STEP_NAME
+Keymappets navn
+MSG_KEYMAP_STEP_LOCALE
+Locale-CodeSet
+MSG_KEYMAP_STEP_DEFAULT
+Standard
+MSG_KEYMAP_CODESET0
+Locale-CodeSet 0 betyder ikke sat (før OS3.2, AROS).
+MSG_KEYMAP_CODESETUNKNOWN
+Locale-CodeSet %lu understøttes ikke af keymapcodes.library.
+MSG_KEYMAP_RESULT
+Resultat:
+MSG_KEYMAP_KEYMAP
+Keymap
+MSG_KEYMAP_DETECTEDBY
+Genkendt via
+MSG_KEYMAP_BY_DEFAULT
+standard, intet fundet
+MSG_KEYMAP_BY_NAME
+keymappets navn
+MSG_KEYMAP_BY_LOCALE
+locale-CodeSet
+MSG_KEYMAP_EDITORUSES
+Editoren bruger
+MSG_KEYMAP_CHANGED
+(genkendt ved start: keymappet eller locale er ændret siden)
+MSG_KEYMAP_LIBRARIES
+Biblioteker:
+MSG_KEYMAP_NOTOPENED
+ikke åbnet
+MSG_KEYMAP_UNSUPPORTED
+ikke understøttet
+MSG_KEYMAP_CHARACTERS
+Tegn i %s, byte 0x80-0xFF (· = intet eller kontroltegn):

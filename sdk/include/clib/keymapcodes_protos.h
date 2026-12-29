@@ -39,6 +39,10 @@ ULONG KMC_UnicodeToCode(ULONG codeSet, ULONG unicode);
 CONST_STRPTR KMC_CodeSetName(ULONG codeSet);
 ULONG KMC_CodeSetFromName(CONST_STRPTR name);
 
+/*------ Detection details (call it from a Process) ------*/
+
+ULONG KMC_GetKeymapCodeSetInfo(CONST struct KeyMap * keyMap, struct KmcDetectInfo * info);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

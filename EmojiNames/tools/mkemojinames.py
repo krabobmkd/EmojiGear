@@ -2,14 +2,18 @@
 r"""Build <lang>.emojidx files from Unicode CLDR annotations.
 
 usage: mkemojinames.py --cldr data/cldr --font ../Fonts/NotoColorEmoji32.ttf \
-                       --out index en fr es de it pl
+                       --out index en fr es de it pl sv da nl no pt el ru tr
        mkemojinames.py --fold-header emojinames_fold.h
 
 Needs python3-fonttools. Kept: the emojis the font draws as one glyph, one
 codepoint or a sequence (ZWJ, flag, keycap: utf8rastport.library V7 draws them
 through the font's GSUB ligatures). Not kept: skin tone variants, EmojiGear
 offers the tones of an emoji itself. Names come from CLDR annotations, and
-annotationsDerived for sequences (ann_derived_<lang>.json).
+annotationsDerived for sequences (ann_derived_<lang>.json). If a language lacks
+the flags, territories_<lang>.json gives the names of the countries.
+
+Greek and Russian words are stored with a-z letters too: see ALPHABETS. This
+code never leaves the index, it only makes all the languages work the same.
 
 File format, version 2. All big-endian, all offsets from start of file:
 
@@ -18,7 +22,8 @@ File format, version 2. All big-endian, all offsets from start of file:
      8 u32 file size                12 u32 checksum (see checksum())
     16 u32 root table offset        20 u32 words offset    24 u32 words end
     28 u16 emoji count              30 u16 word count
-    32 u32 emoji table offset       36 u32 names offset    40 char lang[8]
+    32 u32 emoji table offset       36 u32 names offset    40 char lang[7]
+    47 u8 alphabet of the words: 0 latin, 1 greek, 2 cyrillic
   letter tables: arrays of { u32 offset; u16 wordCount; u16 subLetters }
      Root has 26*27 entries: first letter * 27 + (0, or second letter + 1).
      Slot 0 of each 27 means "the word stops here".
@@ -53,14 +58,65 @@ STOP = {
     'es': 'de del la las el los un una y con en al para por sin',
     'it': 'di del della dei delle il lo la le gli un una con in al alla per da e',
     'pl': 'ze na do od dla po we za oraz',
+    'sv': 'och med av en ett den det de till for som pa',
+    'da': 'og med af en et den det de til for som pa',
+    'no': 'og med av en et den det de til for som pa',
+    'nl': 'en de het een van met in op aan voor te',
+    'pt': 'de do da dos das os as um uma com em no na nos nas para por ao',
+    'tr': 've ile bir icin',
+    'el': 'και το τα τη την τον του της των οι με σε στο στη στην από για ένα μια',
+    'ru': 'на со из от до для по за под или не',
 }
+
+# Alphabets other than latin: number in the header, code of each letter. A code
+# is one a-y letter, or z and a letter if there are too many letters, for the
+# rare ones: no code is the start of another one, so the prefix of a word is
+# also the prefix of its code. Letters are without accents: й is и, ё is е.
+def alphabet(number, letters, rare=''):
+    code = {c: chr(97 + i) for i, c in enumerate(letters)}
+    code.update((c, 'z' + chr(97 + i)) for i, c in enumerate(rare))
+    assert len(letters) <= (25 if rare else 26)
+    return number, code
+
+GREEK = alphabet(1, 'αβγδεζηθικλμνξοπρστυφχψω')
+GREEK[1]['ς'] = GREEK[1]['σ']
+CYRILLIC = alphabet(2, 'абвгдежзиклмнопрстухчшыья', 'фцщъэю')
+ALPHABETS = {'el': GREEK, 'ru': CYRILLIC}
+
+# Files completing the ones of the language, the last one wins
+SOURCES = {'pt': ('pt', 'pt-PT')}
+# Word of the flag names, for the names made from territories_<lang>.json
+FLAG_WORD = {'da': 'flag', 'pt-PT': 'bandeira'}
+# Not in CLDR 49
+NAMES = {
+    'da': {'#\u20e3': 'tast: #', '*\u20e3': 'tast: *', '\U0001f51f': 'tast: 10',
+           'gbeng': 'flag: England', 'gbsct': 'flag: Skotland', 'gbwls': 'flag: Wales'},
+    'sv': {'#\u20e3': 'tangent: #', '*\u20e3': 'tangent: *', '\U0001f51f': 'tangent: 10'},
+}
+
+
+def strip_accents(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s)
+                   if not unicodedata.combining(c))
 
 
 def fold(s):
     """Lower case, no accents. emojinames.c does the same (generated table)."""
-    s = ''.join(SPECIAL.get(c, c) for c in s.lower())
-    return ''.join(c for c in unicodedata.normalize('NFD', s)
-                   if not unicodedata.combining(c))
+    return strip_accents(''.join(SPECIAL.get(c, c) for c in s.lower()))
+
+
+def words_in(s, lang, stop=()):
+    """The words of a text, as they are in the index"""
+    if lang not in ALPHABETS:
+        return words_of(s, stop)
+    codes = ALPHABETS[lang][1]
+    out = []
+    for w in re.findall(r'[^\W\d_]+', strip_accents(s.lower())):
+        if len(w) >= 2 and all(c in codes for c in w):
+            w = ''.join(codes[c] for c in w)
+            if len(w) <= 31 and w not in stop:
+                out.append(w)
+    return out
 
 
 def words_of(s, stop=()):
@@ -69,19 +125,31 @@ def words_of(s, stop=()):
 
 
 def write_fold_header(path):
-    rows = []
-    for cp in range(0xC0, 0x180):
-        f = fold(chr(cp))
-        f = f if re.fullmatch('[a-z]{1,2}', f) else ''
-        rows.append('{%s,%s}' % tuple("'%s'" % c if c else '0'
-                                      for c in (f[0:1], f[1:2])))
+    def latin(c):
+        f = fold(c)
+        return f if re.fullmatch('[a-z]{1,2}', f) else ''
+
+    def coded(codes):
+        return lambda c: codes.get(strip_accents(c.lower()), '')
+
     with open(path, 'w') as o:
         o.write('/* Generated by tools/mkemojinames.py --fold-header */\n'
-                '/* U+00C0..U+017F to one or two a-z letters, 0 = not a letter */\n'
-                'static const char foldLatin[0x180 - 0xC0][2] = {\n')
-        for i in range(0, len(rows), 8):
-            o.write('    ' + ', '.join(rows[i:i + 8]) + ',\n')
-        o.write('};\n')
+                '/* Letters to one or two a-z letters, 0 = not a letter */\n')
+        for name, first, end, code in (
+                ('foldLatin', 0xC0, 0x180, latin),
+                ('foldGreek', 0x380, 0x3D0, coded(GREEK[1])),
+                ('foldCyrillic', 0x400, 0x460, coded(CYRILLIC[1]))):
+            rows = []
+            for cp in range(first, end):
+                f = code(chr(cp))
+                rows.append('{%s,%s}' % tuple("'%s'" % c if c else '0'
+                                              for c in (f[0:1], f[1:2])))
+            o.write('/* U+%04X..U+%04X */\n'
+                    'static const char %s[0x%X - 0x%X][2] = {\n'
+                    % (first, end - 1, name, end, first))
+            for i in range(0, len(rows), 8):
+                o.write('    ' + ', '.join(rows[i:i + 8]) + ',\n')
+            o.write('};\n')
 
 
 def text(key):
@@ -146,6 +214,33 @@ def emojis_in(s):
     return out
 
 
+def load_names(cldr, lang):
+    """{emoji without U+FE0F: annotation} of a language of the index"""
+    ann = {}
+    for source in SOURCES.get(lang, (lang,)):
+        own = load_annotations(cldr, source)
+        add_flags(own, cldr, source)
+        for k, v in NAMES.get(source, {}).items():
+            if len(k) == 5:  # subdivision flag
+                k = '\U0001f3f4' + ''.join(chr(0xE0000 + ord(c)) for c in k) + '\U000e007f'
+            own.setdefault(k, {'tts': [v]})
+        for k, v in own.items():
+            ann[k] = dict(ann.get(k, {}), **v)
+    return ann
+
+
+def add_flags(ann, cldr, source):
+    path = os.path.join(cldr, 'territories_%s.json' % source)
+    if not os.path.exists(path):
+        return
+    main = json.load(open(path, encoding='utf8'))['main'][source]
+    for code, name in main['localeDisplayNames']['territories'].items():
+        if re.fullmatch('[A-Z]{2}', code):
+            flag = ''.join(chr(0x1F1E6 + ord(c) - 65) for c in code)
+            if 'tts' not in ann.get(flag, {}):
+                ann[flag] = {'tts': ['%s: %s' % (FLAG_WORD[source], name)]}
+
+
 def load_annotations(cldr, lang):
     """{emoji without U+FE0F: annotation}, the main file over the derived one"""
     ann = {}
@@ -174,7 +269,7 @@ def checksum(b):
 
 
 def build(lang, args, emojis, pop):
-    ann = load_annotations(args.cldr, lang)
+    ann = load_names(args.cldr, lang)
     # sorted as their UTF-8 bytes: the C side searches names this way
     cps = sorted(k for k in emojis if 'tts' in ann.get(text(k), {}))
     for k in sorted(set(emojis) - set(cps)):
@@ -184,7 +279,7 @@ def build(lang, args, emojis, pop):
 
     # score 0..31 = popularity (0..15) + how well the word describes the emoji
     words = defaultdict(dict)
-    stop = STOP.get(lang, '').split()
+    stop = words_in(STOP.get(lang, ''), lang)
 
     def add(word, cp, quality):
         score = quality + pop.get(cp, 0)
@@ -192,11 +287,11 @@ def build(lang, args, emojis, pop):
 
     for cp in cps:
         a = ann[text(cp)]
-        name = words_of(a['tts'][0], stop)
+        name = words_in(a['tts'][0], lang, stop)
         for w in name:
             add(w, cp, 16 if len(name) == 1 else 12)
         for kw in a.get('default', []):
-            ws = words_of(kw, stop)
+            ws = words_in(kw, lang, stop)
             for w in ws:
                 add(w, cp, 6 if len(ws) == 1 else 0)
     extra = os.path.join(args.data, 'extra_%s.txt' % lang)
@@ -204,7 +299,7 @@ def build(lang, args, emojis, pop):
         for line in open(extra, encoding='utf8'):
             if ':' in line and not line.startswith('#'):
                 ws, chars = line.split(':', 1)
-                for w in words_of(ws):
+                for w in words_in(ws, lang):
                     for cp in emojis_in(chars):
                         if cp in num:
                             add(w, cp, 6)
@@ -273,9 +368,10 @@ def build(lang, args, emojis, pop):
     size = names_off + len(names)
 
     def header(ck):
-        return struct.pack('>4sHHIIIIIHHII8s', b'EMNX', VERSION, HEADER, size, ck,
+        return struct.pack('>4sHHIIIIIHHII7sB', b'EMNX', VERSION, HEADER, size, ck,
                            HEADER, words_off, words_end, len(cps), len(allwords),
-                           emoji_off, names_off, lang.encode())
+                           emoji_off, names_off, lang.encode(),
+                           ALPHABETS[lang][0] if lang in ALPHABETS else 0)
     body = tab + bytes(recs) + b'\0' * (emoji_off - words_end) + bytes(etab) + bytes(names)
     data = header(checksum(header(0) + body)) + body
     assert len(data) == size

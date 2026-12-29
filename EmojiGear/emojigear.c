@@ -58,6 +58,7 @@
 #include "eglocale.h"
 #include "egaction.h"
 #include "egmenu.h"
+#include "egencodings.h"
 #include "egkeys.h"
 #include "egpipeinput.h"
 
@@ -243,7 +244,6 @@ static ULONG detect_vanilla_ansi_code(void)
         struct Locale *loc = OpenLocale(NULL);
         if (loc) {
             ULONG cs = loc->loc_CodeSet;
-            printf("loc->loc_CodeSet:%d\n",cs);
             if (cs == 5) {
                 ansiCode = UTED_VANILLAKEY_LATIN2;
             } else if (cs == 0) {
@@ -445,8 +445,8 @@ int main(int argc, char **argv)
         } // end loop by wbarg
     }
 
-    /* Initialize locale (English built-in) */
-    EgLocale_Init("EmojiGear.catalog", 0);
+    /* Open the catalog of the user's language (English built-in) */
+    EgLocale_Init("EmojiGear.catalog", EG_CATALOG_VERSION);
 
     /* Initialize action system (localizes action names) */
     EgAction_Init();
@@ -704,7 +704,11 @@ int main(int argc, char **argv)
 
     /* Open the window */
     //BMainWindow_SetTitle(&app->mainwindow,"EmojiGear v" EMOJIGEAR_VERSION);
-    BMainWindow_SetTitleLocS(&app->mainwindow,MSG_WINDOW_TITLE_WITHFILE, "Unicode Text Editor v" EMOJIGEAR_VERSION);
+    {
+        char subtitle[64];
+        snprintf(subtitle, sizeof(subtitle), LOC(MSG_WINDOW_SUBTITLE), EMOJIGEAR_VERSION);
+        BMainWindow_SetTitleLocS(&app->mainwindow,MSG_WINDOW_TITLE_WITHFILE, subtitle);
+    }
     /*  Open the window or screen accoring to last prefs. */
     BMainWindow_Show(&app->mainwindow,app->window_obj,&app->appSettings);
 
@@ -717,20 +721,18 @@ int main(int argc, char **argv)
         SetGadgetAttrs(app->tabGadget,CurrentMainWindow,NULL,
                     CLICKTAB_Labels, (ULONG)app->tabList, TAG_END);
 
-    /* Load files passed on CLI: EmojiGear <path> [<path2> ...] [Latin1|Latin2] */
+    /* Load files passed on CLI: EmojiGear <path> [<path2> ...] [Latin1|Latin2|
+     * Greek|Turkish|Amiga1251|Win1251|UTF8], see EgEnc_FromKeyword() */
     if (argc > 1) {
         int encoding = 0;
         int i;
         for (i = 1; i < argc; i++) {
-            if (argv[i]) {
-                if (strcasecmp(argv[i], "latin1") == 0) { encoding = 1; }
-                else if (strcasecmp(argv[i], "latin2") == 0) { encoding = 2; }
-            }
+            int e = EgEnc_FromKeyword(argv[i]);
+            if (e >= 0) encoding = e;
         }
         for (i = 1; i < argc; i++) {
             if (!argv[i] || argv[i][0] == '\0') continue;
-            if (strcasecmp(argv[i], "latin1") == 0 ||
-                strcasecmp(argv[i], "latin2") == 0) continue;
+            if (EgEnc_FromKeyword(argv[i]) >= 0) continue;
             if (encoding == 0)
                 load_utf8_from_path(app, argv[i], NULL);
             else
@@ -1475,15 +1477,16 @@ void UpdateStatusBar()
     GetAttr(UTED_CursorColumn, app->textEditorObj, &curCol);
     GetAttr(UTED_LineCount,    app->textEditorObj, &lineCount);
 
-    if (app->appSettings.displayUnicodeInfo) {
-        GetAttr(UTED_CursorChar, app->textEditorObj, &curChar);
-        snprintf(buf, sizeof(buf)-1, " Line %lu, Col %lu  |  %lu lines  |  U+%06lX (%s)",
-                 curLine + 1, curCol + 1, lineCount, curChar, find_unicode_set(curChar));
-    } else {
-        snprintf(buf, sizeof(buf)-1, " Line %lu, Col %lu  |  %lu lines",
-                 curLine + 1, curCol + 1, lineCount);
-    }
+    snprintf(buf, sizeof(buf), LOC(MSG_STATUS_POSITION),
+             curLine + 1, curCol + 1, lineCount);
 
+    if (app->appSettings.displayUnicodeInfo) {
+        ULONG len = strlen(buf);
+        GetAttr(UTED_CursorChar, app->textEditorObj, &curChar);
+        /* the Unicode block names stay in English */
+        snprintf(buf + len, sizeof(buf) - len, "  |  U+%06lX (%s)",
+                 curChar, find_unicode_set(curChar));
+    }
 
     SetGdAttrs(app->statusBar, ESB_Text, &buf[0],TAG_END);
 

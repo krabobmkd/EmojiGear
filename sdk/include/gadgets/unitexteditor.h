@@ -240,7 +240,11 @@
  *               The gadget opens keymapcodes.library if it is installed.
  *               Without it, only Latin-1 and Latin-2 are known and any
  *               other value is read as Latin-1.
- *               Set this at startup, and again if the keymap may change. */
+ *               Set this at startup, and again if the keymap may change.
+ *               With UTED_KeyMessageMode UKM_Internal and no value given by
+ *               the app, the gadget asks keymapcodes.library itself, at
+ *               OM_NEW and each time UKM_Internal is set (Latin-1 if the
+ *               library is missing). A value set by the app always wins. */
 #define UTED_VanillaKeyAnsiCode (UTED_Dummy + 36)
 
 #define UTED_VANILLAKEY_LATIN1  1

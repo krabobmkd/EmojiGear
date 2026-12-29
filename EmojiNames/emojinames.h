@@ -31,7 +31,8 @@ void EmojiNames_Free(EmojiNames *en);      /* NULL is allowed */
 
 /* Fill matches[] with the best emojis for the typed UTF-8 letters, best
  * first. Case and accents are ignored. Returns how many were written: 0 if
- * nothing matches or if the text has anything else than latin letters. */
+ * nothing matches or if the text has anything else than letters of the
+ * alphabet of the index: Greek, Cyrillic for Russian, else latin. */
 int EmojiNames_Search(const EmojiNames *en, const char *utf8, int nbBytes,
                       EmojiNameMatch *matches, int maxMatches);
 

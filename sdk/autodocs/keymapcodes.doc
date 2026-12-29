@@ -5,6 +5,7 @@ keymapcodes.library/KMC_CodeSetFromName
 keymapcodes.library/KMC_CodeSetName
 keymapcodes.library/KMC_CodeToUnicode
 keymapcodes.library/KMC_GetKeymapCodeSet
+keymapcodes.library/KMC_GetKeymapCodeSetInfo
 keymapcodes.library/KMC_UnicodeToCode
 
 keymapcodes.library/--background--         keymapcodes.library/--background--
@@ -152,8 +153,12 @@ keymapcodes.library/KMC_GetKeymapCodeSet     keymapcodes.library/KMC_GetKeymapCo
            name or number: lets the user correct a wrong guess.
            Example: SetEnv SAVE KeymapCodeSet Amiga-1251
         2. The keymap name, for the keymaps known to use another charset
-           than the locale (V1: the Russian keymaps of the OS3.2 Locale-RU
-           disk, all Amiga-1251).
+           than Latin-1 (V1, checked on the OS3.2 keymap files):
+           the Russian keymaps of the Locale-RU disk (rusus, ruswin, ...)
+           Amiga-1251; 1251_GB_RUS, 1251_GB1_RUS, 1251Q_US_RUS
+           windows-1251; greek ISO-8859-7; tr and Tuerkce ISO-8859-9;
+           polska and si ("slo-d") ISO-8859-2. All the other keymaps of
+           the OS3.2 disks give ISO-8859-1.
         3. loc_CodeSet of the default locale, if not 0. AmigaOS 3.2
            (locale.library 47.31 checked) sets it from the language,
            e.g. 2104 for russian. AmigaOS 4 sets it too.
@@ -177,7 +182,60 @@ keymapcodes.library/KMC_GetKeymapCodeSet     keymapcodes.library/KMC_GetKeymapCo
         when the window is activated.
 
     SEE ALSO
-        KMC_CodeToUnicode(), <libraries/keymapcodes.h>
+        KMC_GetKeymapCodeSetInfo(), KMC_CodeToUnicode(),
+        <libraries/keymapcodes.h>
+
+keymapcodes.library/KMC_GetKeymapCodeSetInfo keymapcodes.library/KMC_GetKeymapCodeSetInfo
+
+    NAME
+        KMC_GetKeymapCodeSetInfo -- How the keymap charset was found. (V1)
+
+    SYNOPSIS
+        codeSet = KMC_GetKeymapCodeSetInfo(keyMap, info)
+        D0                                 A0      A1
+
+        ULONG KMC_GetKeymapCodeSetInfo(CONST struct KeyMap *keyMap,
+                                       struct KmcDetectInfo *info);
+
+    FUNCTION
+        Same detection as KMC_GetKeymapCodeSet(), and fills info with
+        what every step found, for an "about" page or a diagnostic tool:
+
+        kdi_CodeSet    the result, as KMC_GetKeymapCodeSet() returns it.
+        kdi_Method     the step that gave it:
+                       KMC_METHOD_ENV_CODESET  ENV:KeymapCodeSet
+                       KMC_METHOD_KEYMAP_NAME  name of the keymap
+                       KMC_METHOD_LOCALE       loc_CodeSet of the locale
+                       KMC_METHOD_ENV_CHARSET  ENV:Charset
+                       KMC_METHOD_DEFAULT      nothing: ISO-8859-1
+        kdi_Flags      KMCF_PROCESS: called from a Process, the
+                       environment variables were read.
+                       KMCF_KEYMAP_FOUND: the keymap is in
+                       keymap.resource, kdi_KeymapName is set.
+                       KMCF_LOCALE_OPEN: the default locale was opened.
+
+        Then for each step, its text and the charset it gives (0 if none
+        or not supported): kdi_EnvCodeSetText/kdi_EnvCodeSet,
+        kdi_KeymapName/kdi_KeymapCodeSet, kdi_LocaleLanguage/
+        kdi_LocaleCodeSet (kdi_LocaleRawCodeSet is loc_CodeSet even if
+        the library does not support it), kdi_EnvCharsetText/
+        kdi_EnvCharset. Steps after the winning one are filled too.
+
+    INPUTS
+        keyMap - as for KMC_GetKeymapCodeSet(), NULL for the default.
+        info   - struct to fill, kdi_StructSize set to
+                 sizeof(struct KmcDetectInfo) by the caller. A smaller
+                 size gets only that part. NULL is accepted.
+
+    RESULT
+        codeSet - IANA number, never 0.
+
+    NOTES
+        Call it from a Process, see KMC_GetKeymapCodeSet().
+
+    SEE ALSO
+        KMC_GetKeymapCodeSet(), KMC_CodeSetName(),
+        <libraries/keymapcodes.h>
 
 keymapcodes.library/KMC_UnicodeToCode           keymapcodes.library/KMC_UnicodeToCode
 

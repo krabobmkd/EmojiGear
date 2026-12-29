@@ -22,6 +22,11 @@ typedef struct EgMenu {
 /* Create menus and attach to window.  Returns TRUE on success. */
 BOOL EgMenu_Create(EgMenu *bm, struct Screen *screen, struct Window *window, AppSettings *settings);
 
+/* Same menus, but with the search window shortcuts: Amiga+N is
+ * "Find next" instead of "Project/New". */
+BOOL EgMenu_CreateKeys(EgMenu *bm, struct Screen *screen, struct Window *window,
+                       AppSettings *settings, BOOL searchKeys);
+
 /* Remove menus from window and free all resources. */
 void EgMenu_Close(EgMenu *bm, struct Window *window);
 

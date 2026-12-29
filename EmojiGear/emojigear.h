@@ -59,7 +59,7 @@ struct App {
     int  statusMsgTicksRemaining;
 
     Object *aboutRequester; /* allocated once when asked first */
-    char aboutrequestertext[2048];
+    char aboutrequestertext[4096];
 
     /* gadtools level window border scrollers */
     sGtBorderScroll borderScroll;
@@ -80,7 +80,7 @@ struct App {
     char        *tabContextNames[EG_MAX_TABS]; /* AllocVec'd context key each    */
     char         tabLabels[EG_MAX_TABS][48];   /* label strings for tab nodes    */
     struct NotifyRequest *tabNotify[EG_MAX_TABS]; /* armed external-change watch, or NULL */
-    int          tabEncoding[EG_MAX_TABS];     /* 0=UTF-8, 1=Latin-1, 2=Latin-2 - used to reload */
+    int          tabEncoding[EG_MAX_TABS];     /* EG_ENC_xxx (egencodings.h) - used to reload/save */
     BOOL         tabModified[EG_MAX_TABS];     /* last known UTED_IsModified per tab - see EgTabs_SyncModified() */
     int          tabCount;
     int          tabCurrentIndex;

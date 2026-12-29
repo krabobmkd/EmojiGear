@@ -62,6 +62,7 @@
 
 #include "bdbprintf.h"
 #include "egkeys.h"
+#include "eglocale.h"
 #ifdef STATIC_UTF8RASTPORT
     #include "staticutf8rastport.h"
 #else
@@ -670,23 +671,23 @@ static const char *diacriticsTable[40] = {
  * Emoji set descriptor
  * -------------------------------------------------------------------------*/
 typedef struct {
-    const char  *name;
+    ULONG        nameMsg; /* MSG_EMOJISET_xxx */
     const char **emojis; /* points to a [40] array */
 } EmojiSetDesc;
 
 static const EmojiSetDesc emojiSets[EMOJIBOX_NUM_SETS] = {
-    { "Popular Emojis", popularEmojiTable  },
-    { "Urban Emojis",   urbanEmojiTable    },
-    { "Nature Emojis",  natureEmojiTable   },
-    { "Symbols",        symbolsEmojiTable  },
-    { "Sports",         sportsEmojiTable   },
-    { "Katakana",       katakanaTable      },
-    { "Cooking",        cookingEmojiTable  },
-    { "Culture",        cultureEmojiTable  },
-    { "Year Events",    yearEventsTable    },
-    { "Business",       businessEmojiTable },
-    { "Animals",        animalsEmojiTable  },
-    { "Diacritics",     diacriticsTable    },
+    { MSG_EMOJISET_POPULAR, popularEmojiTable  },
+    { MSG_EMOJISET_URBAN, urbanEmojiTable    },
+    { MSG_EMOJISET_NATURE, natureEmojiTable   },
+    { MSG_EMOJISET_SYMBOLS, symbolsEmojiTable  },
+    { MSG_EMOJISET_SPORTS, sportsEmojiTable   },
+    { MSG_EMOJISET_KATAKANA, katakanaTable      },
+    { MSG_EMOJISET_COOKING, cookingEmojiTable  },
+    { MSG_EMOJISET_CULTURE, cultureEmojiTable  },
+    { MSG_EMOJISET_YEAREVENTS, yearEventsTable    },
+    { MSG_EMOJISET_BUSINESS, businessEmojiTable },
+    { MSG_EMOJISET_ANIMALS, animalsEmojiTable  },
+    { MSG_EMOJISET_DIACRITICS, diacriticsTable    },
 };
 
 /* =========================================================================
@@ -1268,7 +1269,7 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
     for (i = 0; i < EMOJIBOX_NUM_SETS; i++) {
         struct Node *node = NULL;
         if (ChooserBase)
-            node = AllocChooserNode(CNA_Text, (ULONG)emojiSets[i].name,
+            node = AllocChooserNode(CNA_Text, (ULONG)LOC(emojiSets[i].nameMsg),
                                     TAG_END);
         ebw->chooserNodes[i] = node;
         if (node) AddTail(&ebw->chooserList, node);
@@ -1285,14 +1286,14 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
 
     /* Label for the chooser */
     setLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
-        LABEL_Text, (ULONG)"Set:",
+        LABEL_Text, (ULONG)LOC(MSG_EMOJIBOX_SET),
         TAG_END);
 
     /* "Unicode Hex:" input -- type a hex codepoint, preview/insert via the
      * UniButton right next to it (shows the decoded UTF-8 character, or a
      * single space when the field can't be parsed as one). ------------- */
     unicodeLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
-        LABEL_Text, (ULONG)"Unicode Hex:",
+        LABEL_Text, (ULONG)LOC(MSG_EMOJIBOX_UNICODEHEX),
         TAG_END);
 
     /* Default to EmojiGear's own mascot bird -- "\xF0\x9F\x90\xA6" U+1F426,
@@ -1360,22 +1361,22 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_BOLD,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Bold",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_BOLD),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_ITALIC,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Italic",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_ITALIC),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_UNDERLINE,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Underline",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_UNDERLINE),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_INVERSE,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Inverse",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_INVERSE),
             TAG_END),
         TAG_END);
 
@@ -1386,44 +1387,44 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_BLUE,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Blue",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_BLUE),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_RED,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Red",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_RED),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_GREEN,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Green",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_GREEN),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_YELLOW,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Yellow",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_YELLOW),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_WHITE,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"White",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_WHITE),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_BLACK,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Black",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_BLACK),
             TAG_END),
         LAYOUT_AddChild, (ULONG)NewObject(BUTTON_GetClass(), NULL,
             GA_ID,        (ULONG)GID_EMOJIBOX_ANSI_NORMAL,
             GA_RelVerify, TRUE,
-            GA_Text,      (ULONG)"Normal",
+            GA_Text,      (ULONG)LOC(MSG_ANSI_NORMAL),
             TAG_END),
         TAG_END);
 
     ansiSection = (Object *)NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation,  LAYOUT_ORIENT_VERT,
         LAYOUT_BevelStyle,   BVS_GROUP,
-        LAYOUT_Label,        (ULONG)"ANSI Escape Modifiers",
+        LAYOUT_Label,        (ULONG)LOC(MSG_ANSI_GROUP),
         LAYOUT_SpaceOuter,   TRUE,
         LAYOUT_SpaceInner,   TRUE,
         LAYOUT_AddChild, (ULONG)styleRow,
@@ -1462,7 +1463,7 @@ static BOOL EmojiBoxWindow_Create(EmojiBoxWindow *ebw, struct App *curApp)
         WA_IDCMP,  IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_NEWSIZE | IDCMP_RAWKEY | EGKEYS_VANILLA_IDCMP,
         WA_Flags,  WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET |
                    WFLG_SIZEGADGET | WFLG_ACTIVATE | WFLG_SMART_REFRESH,
-        WA_Title,  (ULONG)"Emoji Box",
+        WA_Title,  (ULONG)LOC(MSG_EMOJIBOX_TITLE),
         EGKEYS_WINDOW_TAGS,
         WINDOW_ParentGroup, (ULONG)ebw->mainLayout,
         TAG_END);

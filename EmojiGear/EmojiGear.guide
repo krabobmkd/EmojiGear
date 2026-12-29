@@ -235,6 +235,11 @@ document occupies a tab in the tab bar near the top of the window.
   @{b}About EmojiGear...@{ub}
     Shows the About page in a dedicated tab.
 
+  @{b}About keymap...@{ub}
+    Shows in a dedicated tab how the text encoding of the keymap was
+    detected by keymapcodes.library (keymap name, locale, ENV:KeymapCodeSet,
+    ENV:Charset), the encoding used and its characters 0x80-0xFF.
+
   @{b}Quit@{ub}
     Exits EmojiGear.
 

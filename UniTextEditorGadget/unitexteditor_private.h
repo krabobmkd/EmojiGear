@@ -415,6 +415,8 @@ typedef struct UniTextEditorData {
     ULONG                 vanillaAnsiCode; /* charset of the UTED_PutVanillaKey bytes 0x80-0xFF:
                                            * UTED_VANILLAKEY_LATIN1=1, UTED_VANILLAKEY_LATIN2=2,
                                            * or an IANA MIB number (keymapcodes.library) */
+    BOOL                  vanillaAnsiCodeByApp; /* TRUE once the app set UTED_VanillaKeyAnsiCode:
+                                           * then UKM_Internal no longer detects it */
     ULONG                 oneline_enterEventSent; /* in no linefeed mode enter must send event and stop activation */
     struct Screen        *screen;         /* for URPDC_UpdateColorMap + AllocBitMap */
     ULONG               screen_last_mode;
@@ -631,6 +633,10 @@ int uted_manage_vanilla_keycode(Class *cl, Object *o,ULONG codedata, struct Gadg
  * character, or a control code. Uses keymapcodes.library if it is open,
  * else Latin-1/Latin-2 built in. Safe from any task. */
 ULONG uted_byte_to_unicode(ULONG ansiCode, UBYTE b);
+/* UKM_Internal: vanillaAnsiCode from the default keymap with
+ * keymapcodes.library, unless the app set UTED_VanillaKeyAnsiCode.
+ * Only from a Process (OM_NEW/OM_SET from the app), no-op otherwise. */
+void uted_detect_keymap_codeset(UniTextEditorData *inst);
 /* Unicode to UTF-8 in out[4], returns the byte count (1-4). */
 ULONG uted_unicode_to_utf8(ULONG cp, char *out);
 int uted_manage_rawkey_keycode(Class *cl, Object *o,ULONG codedata, struct GadgetInfo *gi);

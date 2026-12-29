@@ -298,7 +298,7 @@ void EgSearchBox_Open(EgSearchBox *sb)
     if(sb->window)
     {
         sb->reactivateSearchEdDelayed =4;
-        EgMenu_Create(&sb->menu,CurrentMainScreen,sb->window,&app->appSettings);
+        EgMenu_CreateKeys(&sb->menu,CurrentMainScreen,sb->window,&app->appSettings,TRUE);
         ActivateWindow(sb->window);
         //ActivateGadget(sb->searchEditor,sb->window,NULL);
     }
@@ -473,8 +473,9 @@ BOOL EgSearchBox_HandleInput(EgSearchBox *sb)
                 /* Dispatch menu selection to action system */
                 UWORD menuCode = (UWORD)(result & WMHI_MENUMASK);
                 if (menuCode != MENUNULL) {
-                    LONG actionID = EgMenu_ToActionID(&app->mainwindow.menu,
-                                                      menuCode);
+                    /* this window's own strip: its layout can differ from
+                     * the main one (rebuilt for Open Recent) */
+                    LONG actionID = EgMenu_ToActionID(&sb->menu, menuCode);
                     if (actionID >= 0) {
                         EgAction_Execute((ULONG)actionID,app);
                     }

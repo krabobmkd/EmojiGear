@@ -13,7 +13,7 @@
 
 typedef struct AppSettings {
     char *recentFiles[APPSETTINGS_MAX_RECENT];     /* [0] = most recent */
-    int   recentEncodings[APPSETTINGS_MAX_RECENT]; /* 0=UTF-8, 1=Latin-1, 2=Latin-2 */
+    int   recentEncodings[APPSETTINGS_MAX_RECENT]; /* EG_ENC_xxx, see egencodings.h */
     int   recentCount;
 
     char *lastDir; /* last directory visited in a file requester */

@@ -5,7 +5,8 @@ most likely emojis, insert one in the main text.
 
 ## Done
 
-- `EmojiNames/`: index generator, search library, indexes for en fr es de it pl.
+- `EmojiNames/`: index generator, search library, indexes for en fr es de it pl
+  sv da nl no pt el ru tr.
   Compared with a brute-force search on the PC. Compiles for Amiga, **never run
   there**, speed not measured.
 - `EmojiGear/egemojisearch.c/.h`: the one-line editor in the status bar and who

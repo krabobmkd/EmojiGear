@@ -6,6 +6,7 @@
 #include "egaction.h"
 #include "eglocale.h"
 #include "emojigear.h"
+#include "egencodings.h"
 
 #include <stdio.h>
 #include <proto/exec.h>
@@ -24,16 +25,21 @@ extern struct Library *GadToolsBase;
  */
 #define ACTION_UD(a)  ((ULONG)((a) + 1) << 16)
 
-#define MENU_TEMPLATE_MAX 64
+#define MENU_TEMPLATE_MAX 96
 
 static struct NewMenu s_menuTemplate[MENU_TEMPLATE_MAX];
 static char s_recentLabels[APPSETTINGS_MAX_RECENT][40];
+/* Load/Save Legacy items: the encoding label + "..." (file requester) */
+static char s_legacyFileLabels[EG_ENC_LEGACY_COUNT][48];
 static int s_n;
 
 static void addEntry(UBYTE type, STRPTR label, STRPTR key,
                      UWORD flags, LONG mutex, ULONG udata)
 {
-    struct NewMenu *e = &s_menuTemplate[s_n++];
+    struct NewMenu *e;
+    /* keep one slot for NM_END */
+    if (s_n >= MENU_TEMPLATE_MAX - 1 && type != NM_END) return;
+    e = &s_menuTemplate[s_n++];
     e->nm_Type          = type;
     e->nm_Label         = label;
     e->nm_CommKey       = key;
@@ -45,26 +51,33 @@ static void addEntry(UBYTE type, STRPTR label, STRPTR key,
 #define ADD(t,l,k,f,m,u)  addEntry((t),(STRPTR)(l),(STRPTR)(k),(f),(m),(ULONG)(u))
 #define BAR(type)          ADD((type), NM_BARLABEL, 0, 0, 0, 0)
 
-static void buildMenuTemplate(const AppSettings *as)
+/* searchKeys: the menu is for the search window, where Amiga+N is
+ * "Find next"; on the main window Amiga+N is "Project/New". */
+static void buildMenuTemplate(const AppSettings *as, BOOL searchKeys)
 {
     int r;
     s_n = 0;
 
     /* - - - Project - - - */
     ADD(NM_TITLE, NULL, 0,   0, 0, MSG_MENU_PROJECT);
-    ADD(NM_ITEM,  NULL, 0, 0, 0, ACTION_UD(ACTION_FILE_NEW));
+    ADD(NM_ITEM,  NULL, searchKeys ? 0 : "N", 0, 0, ACTION_UD(ACTION_FILE_NEW));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "O", 0, 0, ACTION_UD(ACTION_FILE_LOAD_UTF8));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_LOAD_LATIN1));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_LOAD_LATIN2));
+    for (r = 0; r < EG_ENC_LEGACY_COUNT; r++) {
+        snprintf(s_legacyFileLabels[r], sizeof(s_legacyFileLabels[r]), "%s...",
+                 LOC(EgEnc_LabelMsg(EG_ENC_LEGACY_FIRST + r)));
+        s_legacyFileLabels[r][sizeof(s_legacyFileLabels[r]) - 1] = 0;
+    }
+    ADD(NM_ITEM,  NULL, 0,   0, 0, MSG_FILE_LOAD_LEGACY); /* branch */
+    for (r = 0; r < EG_ENC_LEGACY_COUNT; r++)
+        ADD(NM_SUB, s_legacyFileLabels[r], 0, 0, 0, ACTION_UD(ACTION_FILE_LOAD_LATIN1 + r));
 
     /* Open Recent submenu – only shown when there are entries */
     if (as && as->recentCount > 0) {
        // BAR(NM_ITEM);
         ADD(NM_ITEM, NULL, 0, 0, 0, MSG_OPEN_RECENT); /* branch: resolved by locale */
         for (r = 0; r < as->recentCount && r < APPSETTINGS_MAX_RECENT; r++) {
-            const char *encName = (as->recentEncodings[r] == 1) ? "Latin-1" :
-                                  (as->recentEncodings[r] == 2) ? "Latin-2" : "UTF-8";
+            const char *encName = EgEnc_ShortName(as->recentEncodings[r]);
             const char *fp = FilePart((STRPTR)as->recentFiles[r]);
 
             snprintf(&s_recentLabels[r][0], 39,
@@ -82,10 +95,12 @@ static void buildMenuTemplate(const AppSettings *as)
     ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_SAVE_ALL));
     ADD(NM_ITEM,  NULL, "W",   0, 0, ACTION_UD(ACTION_FILE_SAVE_UTF8));
     ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_SAVE_ESCAPED));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_SAVE_LATIN1));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_FILE_SAVE_LATIN2));
+    ADD(NM_ITEM,  NULL, 0,   0, 0, MSG_FILE_SAVE_LEGACY); /* branch */
+    for (r = 0; r < EG_ENC_LEGACY_COUNT; r++)
+        ADD(NM_SUB, s_legacyFileLabels[r], 0, 0, 0, ACTION_UD(ACTION_FILE_SAVE_LATIN1 + r));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, 0, 0, 0, ACTION_UD(ACTION_FILE_ABOUT));
+    ADD(NM_ITEM,  NULL, 0, 0, 0, ACTION_UD(ACTION_FILE_ABOUT_KEYMAP));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, 0, 0, 0, ACTION_UD(ACTION_FILE_QUIT));
 
@@ -94,12 +109,14 @@ static void buildMenuTemplate(const AppSettings *as)
     ADD(NM_ITEM,  NULL, "X", 0, 0, ACTION_UD(ACTION_EDIT_CUT));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "C", 0, 0, ACTION_UD(ACTION_EDIT_COPY));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_EDIT_COPY_LATIN1));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_EDIT_COPY_LATIN2));
+    ADD(NM_ITEM,  NULL, 0,   0, 0, MSG_EDIT_COPY_LEGACY); /* branch */
+    for (r = 0; r < EG_ENC_LEGACY_COUNT; r++)
+        ADD(NM_SUB, NULL, 0, 0, 0, ACTION_UD(ACTION_EDIT_COPY_LATIN1 + r));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "V", 0, 0, ACTION_UD(ACTION_EDIT_PASTE));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_EDIT_PASTE_LATIN1));
-    ADD(NM_ITEM,  NULL, 0,   0, 0, ACTION_UD(ACTION_EDIT_PASTE_LATIN2));
+    ADD(NM_ITEM,  NULL, 0,   0, 0, MSG_EDIT_PASTE_LEGACY); /* branch */
+    for (r = 0; r < EG_ENC_LEGACY_COUNT; r++)
+        ADD(NM_SUB, NULL, 0, 0, 0, ACTION_UD(ACTION_EDIT_PASTE_LATIN1 + r));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "Z", 0, 0, ACTION_UD(ACTION_EDIT_UNDO));
     ADD(NM_ITEM,  NULL, "Y", 0, 0, ACTION_UD(ACTION_EDIT_REDO));
@@ -112,7 +129,7 @@ static void buildMenuTemplate(const AppSettings *as)
     ADD(NM_TITLE, NULL, 0,   0, 0, MSG_MENU_NAVIGATE );
     ADD(NM_ITEM,  NULL, "F", 0, 0, ACTION_UD(ACTION_FIND_WINDOW));
     BAR(NM_ITEM);
-    ADD(NM_ITEM,  NULL, "N", 0, 0, ACTION_UD(ACTION_FIND_NEXT));
+    ADD(NM_ITEM,  NULL, searchKeys ? "N" : 0, 0, 0, ACTION_UD(ACTION_FIND_NEXT));
     ADD(NM_ITEM,  NULL, "P", 0, 0, ACTION_UD(ACTION_FIND_PREVIOUS));
     BAR(NM_ITEM);
     ADD(NM_ITEM,  NULL, "G", 0, 0, ACTION_UD(ACTION_GOTO_LINE));
@@ -161,6 +178,12 @@ static void resolveMenuLabels(struct NewMenu *tmpl)
 
 BOOL EgMenu_Create(EgMenu *bm, struct Screen *screen, struct Window *window, AppSettings *settings)
 {
+    return EgMenu_CreateKeys(bm, screen, window, settings, FALSE);
+}
+
+BOOL EgMenu_CreateKeys(EgMenu *bm, struct Screen *screen, struct Window *window,
+                       AppSettings *settings, BOOL searchKeys)
+{
     int i;
     ULONG wordWrap = 0;
 
@@ -175,7 +198,7 @@ BOOL EgMenu_Create(EgMenu *bm, struct Screen *screen, struct Window *window, App
         return FALSE;
     }
 
-    buildMenuTemplate(settings);
+    buildMenuTemplate(settings, searchKeys);
 
     /* Sync the Word Wrap checkmark from appSettings */
     wordWrap = (app && app->appSettings.wordWrap) ? 1 : 0;

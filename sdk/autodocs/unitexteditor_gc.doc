@@ -299,6 +299,12 @@ unitexteditor.gadget/--datasheet--         unitexteditor.gadget/--datasheet--
             value is read as Latin-1. C1 controls and bytes with no
             character in the charset are ignored.
             Set this at startup, and again if the keymap may change.
+            With UTED_KeyMessageMode UKM_Internal, when the application
+            never set this tag, the gadget detects the charset itself
+            with keymapcodes.library KMC_GetKeymapCodeSet(NULL), at OM_NEW
+            and each time UKM_Internal is set (from a Process only).
+            Without the library it stays Latin-1. A value set by the
+            application is always kept.
 
         -- Display options --
 

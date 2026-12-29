@@ -42,8 +42,8 @@
 BOOL EmojiBox_HandleFKey(struct App *ctx, ULONG code, ULONG qualifiers,
                          struct Window *win);
 
-/* Start of the language names of locale.library, native or English. Only the
- * ASCII start, because of the accents. */
+/* Start of the language names of locale.library, native or English, before the
+ * first accent. Same languages as in catalogs/. */
 static const struct { const char *start; const char *code; } languages[] = {
     { "english", "en" },
     { "fran",    "fr" }, { "french",  "fr" },
@@ -51,6 +51,14 @@ static const struct { const char *start; const char *code; } languages[] = {
     { "espa",    "es" }, { "spanish", "es" },
     { "italian", "it" },
     { "pols",    "pl" }, { "polish",  "pl" },
+    { "svensk",  "sv" }, { "swedish", "sv" },
+    { "dansk",   "da" }, { "danish",  "da" },
+    { "nederl",  "nl" }, { "dutch",   "nl" },
+    { "norsk",   "no" }, { "norweg",  "no" },
+    { "portug",  "pt" },
+    { "greek",   "el" },
+    { "russian", "ru" },
+    { "t\xFCrk", "tr" }, { "turk",    "tr" },  /* t\xFC: ISO-8859-9 */
 };
 
 static const char *LanguageCode(const char *language)
